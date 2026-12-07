@@ -1,15 +1,16 @@
 <?php
-
-declare(strict_types=1);
-
 namespace app\controllers;
 
+use app\models\LoginAttempt;
 use app\models\User;
 use app\utils\Session;
 use flight\Engine;
 
 class AuthController
 {
+    private const MAX_ATTEMPTS = 5;
+    private const BLOCK_MINUTES = 10;
+
     private const DASHBOARDS = [
         'etudiant' => '/espace-etudiant',
         'responsable' => '/espace-responsable',
@@ -20,15 +21,21 @@ class AuthController
 
     private User $users;
 
+    private LoginAttempt $attempts;
+
     public function __construct(Engine $app)
     {
         $this->app = $app;
-        $this->users = new User($app->db());
+
+        $db = $app->db();
+
+        $this->users = new User($db);
+        $this->attempts = new LoginAttempt($db);
     }
 
     public function index(): void
     {
-        $user = Session::user();
+        $user = $this->currentUser();
 
         if ($user === null) {
             $this->app->redirect(BASE_URL . '/connexion');
@@ -40,7 +47,7 @@ class AuthController
 
     public function showLogin(): void
     {
-        $user = Session::user();
+        $user = $this->currentUser();
 
         if ($user !== null) {
             $this->app->redirect($this->dashboardUrl($user['role']));
@@ -52,7 +59,18 @@ class AuthController
 
     public function login(): void
     {
-        $email = trim((string) ($this->app->request()->data->email ?? ''));
+        $user = $this->currentUser();
+
+        if ($user !== null) {
+            $this->app->redirect($this->dashboardUrl($user['role']));
+            return;
+        }
+
+        if (!$this->checkCsrf()) {
+            return;
+        }
+
+        $email = strtolower(trim((string) ($this->app->request()->data->email ?? '')));
         $password = (string) ($this->app->request()->data->mot_de_passe ?? '');
 
         if ($email === '' || $password === '') {
@@ -60,14 +78,26 @@ class AuthController
             return;
         }
 
-        $user = $this->users->findByEmail($email);
-
-        if ($user === null || !password_verify($password, $user['mot_de_passe_hash'])) {
-            $this->renderLogin('Email ou mot de passe incorrect.', $email);
+        if ($this->attempts->countRecent($email, self::BLOCK_MINUTES) >= self::MAX_ATTEMPTS) {
+            $this->renderLogin(
+                'Trop de tentatives. Réessayez dans ' . self::BLOCK_MINUTES . ' minutes.',
+                $email
+            );
             return;
         }
 
+        $user = $this->users->findByEmail($email);
+
+        if ($user === null || !password_verify($password, $user['mot_de_passe_hash'])) {
+            $this->attempts->record($email, $this->app->request()->ip ?: null);
+            $this->renderLogin('Identifiants incorrects.', $email);
+            return;
+        }
+
+        $this->attempts->clear($email);
+
         Session::login($user);
+        Session::flash('success', 'Connexion réussie.');
 
         $this->app->redirect($this->dashboardUrl($user['role']));
     }
@@ -89,14 +119,59 @@ class AuthController
 
     public function logout(): void
     {
+        $token = (string) ($this->app->request()->data->_token ?? '');
+
+        if (!Session::verifyCsrf($token)) {
+            $this->app->halt(403, $this->app->view()->fetch('errors/403'));
+            return;
+        }
+
         Session::destroy();
+        Session::start();
+        Session::flash('success', 'Vous êtes déconnecté.');
 
         $this->app->redirect(BASE_URL . '/connexion');
     }
 
+    private function currentUser(): ?array
+    {
+        $stored = Session::user();
+
+        if ($stored === null) {
+            return null;
+        }
+
+        $user = $this->users->findById((int) $stored['id']);
+
+        if ($user === null) {
+            Session::remove('user');
+            Session::flash('error', 'Votre session a expiré. Veuillez vous reconnecter.');
+
+            return null;
+        }
+
+        Session::refresh($user);
+
+        return $user;
+    }
+
+    private function checkCsrf(): bool
+    {
+        $token = (string) ($this->app->request()->data->_token ?? '');
+
+        if (Session::verifyCsrf($token)) {
+            return true;
+        }
+
+        Session::remove('_csrf');
+        $this->renderLogin('Votre session a expiré. Merci de réessayer.', '');
+
+        return false;
+    }
+
     private function renderDashboard(string $role): void
     {
-        $user = Session::user();
+        $user = $this->currentUser();
 
         if ($user === null) {
             $this->app->redirect(BASE_URL . '/connexion');
@@ -104,12 +179,15 @@ class AuthController
         }
 
         if ($user['role'] !== $role) {
-            $this->app->halt(403, 'Accès refusé.');
+            $this->app->halt(403, $this->app->view()->fetch('errors/403'));
             return;
         }
 
         $this->app->render('dashboard/' . $role, [
             'user' => $user,
+            'flashes' => Session::flashes(),
+            'csrf' => Session::csrfToken(),
+            'nonce' => $this->app->get('csp_nonce'),
         ]);
     }
 
@@ -123,6 +201,9 @@ class AuthController
         $this->app->render('auth/login', [
             'error' => $error,
             'email' => $email,
+            'flashes' => Session::flashes(),
+            'csrf' => Session::csrfToken(),
+            'nonce' => $this->app->get('csp_nonce'),
         ]);
     }
 }

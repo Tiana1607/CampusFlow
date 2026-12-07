@@ -27,6 +27,20 @@ class User
 
         return $user === false ? null : $user;
     }
-}
 
-?>
+    public function findById(int $id): ?array
+    {
+        $statement = $this->db->prepare(
+            'SELECT id, nom, prenom, email, role
+             FROM users
+             WHERE id = ? AND actif = 1 AND deleted_at IS NULL
+             LIMIT 1'
+        );
+
+        $statement->execute([$id]);
+
+        $user = $statement->fetch(PDO::FETCH_ASSOC);
+
+        return $user === false ? null : $user;
+    }
+}

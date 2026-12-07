@@ -23,6 +23,12 @@ class Session
     {
         session_regenerate_id(true);
 
+        self::refresh($user);
+        self::remove('_csrf');
+    }
+
+    public static function refresh(array $user): void
+    {
         self::set('user', [
             'id' => (int) $user['id'],
             'nom' => (string) $user['nom'],
@@ -34,7 +40,9 @@ class Session
 
     public static function user(): ?array
     {
-        return self::get('user');
+        $user = self::get('user');
+
+        return is_array($user) ? $user : null;
     }
 
     public static function check(): bool
@@ -47,6 +55,58 @@ class Session
         $user = self::user();
 
         return $user['role'] ?? null;
+    }
+
+    public static function csrfToken(): string
+    {
+        $token = self::get('_csrf');
+
+        if (!is_string($token) || $token === '') {
+            $token = bin2hex(random_bytes(32));
+            self::set('_csrf', $token);
+        }
+
+        return $token;
+    }
+
+    public static function verifyCsrf(?string $token): bool
+    {
+        $stored = self::get('_csrf');
+
+        if (!is_string($stored) || $stored === '') {
+            return false;
+        }
+
+        if (!is_string($token) || $token === '') {
+            return false;
+        }
+
+        return hash_equals($stored, $token);
+    }
+
+    public static function flash(string $type, string $message): void
+    {
+        $flashes = self::get('_flashes', []);
+
+        if (!is_array($flashes)) {
+            $flashes = [];
+        }
+
+        $flashes[] = [
+            'type' => $type,
+            'message' => $message,
+        ];
+
+        self::set('_flashes', $flashes);
+    }
+
+    public static function flashes(): array
+    {
+        $flashes = self::get('_flashes', []);
+
+        self::remove('_flashes');
+
+        return is_array($flashes) ? $flashes : [];
     }
 
     public static function set(string $key, $value): void
@@ -83,7 +143,6 @@ class Session
         }
 
         session_destroy();
+        session_id('');
     }
 }
-
-?>

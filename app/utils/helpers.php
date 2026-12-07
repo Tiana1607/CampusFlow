@@ -197,3 +197,37 @@ if (!function_exists('flash_take')) {
         return is_array($messages) ? $messages : [];
     }
 }
+
+if (!function_exists('excerpt')) {
+    /**
+     * Extrait court d'un texte, sans balises HTML.
+     */
+    function excerpt(string $text, int $length = 160): string
+    {
+        $clean = preg_replace('/\s+/u', ' ', strip_tags($text));
+
+        if ($clean === null) {
+            return '';
+        }
+
+        $clean = trim($clean);
+
+        if ($clean === '') {
+            return '';
+        }
+
+        if (function_exists('mb_strlen') && function_exists('mb_substr')) {
+            if (mb_strlen($clean, 'UTF-8') <= $length) {
+                return $clean;
+            }
+
+            return rtrim(mb_substr($clean, 0, $length, 'UTF-8')) . '…';
+        }
+
+        if (strlen($clean) <= $length) {
+            return $clean;
+        }
+
+        return rtrim(substr($clean, 0, $length)) . '…';
+    }
+}

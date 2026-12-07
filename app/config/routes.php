@@ -2,6 +2,7 @@
 
 use app\controllers\AuthController;
 use app\middlewares\SecurityHeadersMiddleware;
+use app\controllers\AnnonceController;
 use flight\net\Router;
 
 $router = \Flight::router();
@@ -15,7 +16,7 @@ $router->group('', function (Router $router) {
 	$router->get('/espace-responsable', [AuthController::class, 'dashboardResponsable']);
 	$router->get('/espace-administrateur', [AuthController::class, 'dashboardAdmin']);
 	$router->post('/deconnexion', [AuthController::class, 'logout']);
-
+	$router->get('/annonces', [AnnonceController::class, 'index']);
 
 }, [SecurityHeadersMiddleware::class]);
 

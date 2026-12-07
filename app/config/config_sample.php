@@ -13,6 +13,11 @@
  * This file is NOT tracked by git. Store sensitive credentials here.
  **********************************************/
 
+/**
+ * @var string $ds Directory separator provided by bootstrap.php.
+ */
+$ds = $ds ?? DIRECTORY_SEPARATOR;
+
 /**********************************************
  *         Application Environment            *
  **********************************************/
@@ -61,7 +66,7 @@ $app->set('csp_nonce', $nonce);
 /**********************************************
  *           User Configuration               *
  **********************************************/
-return [
+$config = [
 	/**************************************
 	 *         Database Settings          *
 	 **************************************/
@@ -85,3 +90,7 @@ return [
 
 	// Add more configuration sections below as needed
 ];
+
+unset($ds);
+
+return $config;

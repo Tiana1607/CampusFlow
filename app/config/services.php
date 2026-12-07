@@ -14,7 +14,11 @@ use Tracy\Debugger;
  *
  * @var array  $config  From config.php
  * @var Engine $app     FlightPHP app instance
+ * @var string $ds      Directory separator provided by bootstrap.php
  **********************************************/
+
+/** @var string $ds */
+$ds = $ds ?? DIRECTORY_SEPARATOR;
 
 
 
@@ -100,3 +104,5 @@ $app->register('db', $pdoClass, [ $dsn, $config['database']['user'] ?? null, $co
 // $app->register('redis', Redis::class, [ $config['redis']['host'], $config['redis']['port'] ]);
 
 // Add more service registrations below as needed
+
+unset($ds);

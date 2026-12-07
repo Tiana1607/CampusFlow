@@ -40,8 +40,10 @@ class ApiExampleController {
 		});
 		if($users_filtered) {
 			$user = array_pop($users_filtered);
+			$this->app->json($user, 200, true, 'utf-8', JSON_PRETTY_PRINT);
+		} else {
+			$this->app->json([ 'error' => 'User not found' ], 404, true, 'utf-8', JSON_PRETTY_PRINT);
 		}
-		$this->app->json($user, 200, true, 'utf-8', JSON_PRETTY_PRINT);
 	}
 
 	public function updateUser($id) {

@@ -4,36 +4,52 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
+use app\models\User;
+use app\utils\Session;
 use flight\Engine;
 
 class AuthController
 {
+    private const DASHBOARDS = [
+        'etudiant' => '/espace-etudiant',
+        'responsable' => '/espace-responsable',
+        'admin' => '/espace-administrateur',
+    ];
+
     protected Engine $app;
+
+    private User $users;
 
     public function __construct(Engine $app)
     {
         $this->app = $app;
+        $this->users = new User($app->db());
     }
 
-    /**
-     * Affiche le formulaire de connexion.
-     */
-    public function showLogin(): void
+    public function index(): void
     {
-        if (!empty($_SESSION['user_id'])) {
-            $this->app->redirect(BASE_URL . '/accueil');
+        $user = Session::user();
+
+        if ($user === null) {
+            $this->app->redirect(BASE_URL . '/connexion');
             return;
         }
 
-        $this->app->render('auth/login', [
-            'error' => null,
-            'email' => '',
-        ]);
+        $this->app->redirect($this->dashboardUrl($user['role']));
     }
 
-    /**
-     * Vérifie l'email et le mot de passe, puis ouvre la session.
-     */
+    public function showLogin(): void
+    {
+        $user = Session::user();
+
+        if ($user !== null) {
+            $this->app->redirect($this->dashboardUrl($user['role']));
+            return;
+        }
+
+        $this->renderLogin(null, '');
+    }
+
     public function login(): void
     {
         $email = trim((string) ($this->app->request()->data->email ?? ''));
@@ -44,81 +60,65 @@ class AuthController
             return;
         }
 
-        $user = $this->app->db()->fetchRow(
-            'SELECT id, nom, prenom, email, mot_de_passe_hash
-             FROM users
-             WHERE email = ? AND actif = 1 AND deleted_at IS NULL',
-            [$email]
-        );
+        $user = $this->users->findByEmail($email);
 
-        if (!isset($user['id']) || !password_verify($password, (string) $user['mot_de_passe_hash'])) {
+        if ($user === null || !password_verify($password, $user['mot_de_passe_hash'])) {
             $this->renderLogin('Email ou mot de passe incorrect.', $email);
             return;
         }
 
-        // Nouvel identifiant de session après connexion.
-        session_regenerate_id(true);
-        $_SESSION['user_id'] = (int) $user['id'];
+        Session::login($user);
 
-        $this->app->redirect(BASE_URL . '/accueil');
+        $this->app->redirect($this->dashboardUrl($user['role']));
     }
 
-    /**
-     * Page affichée après connexion.
-     */
-    public function home(): void
+    public function dashboardEtudiant(): void
     {
-        $userId = $_SESSION['user_id'] ?? null;
+        $this->renderDashboard('etudiant');
+    }
 
-        if ($userId === null) {
-            $this->app->redirect(BASE_URL . '/login');
+    public function dashboardResponsable(): void
+    {
+        $this->renderDashboard('responsable');
+    }
+
+    public function dashboardAdmin(): void
+    {
+        $this->renderDashboard('admin');
+    }
+
+    public function logout(): void
+    {
+        Session::destroy();
+
+        $this->app->redirect(BASE_URL . '/connexion');
+    }
+
+    private function renderDashboard(string $role): void
+    {
+        $user = Session::user();
+
+        if ($user === null) {
+            $this->app->redirect(BASE_URL . '/connexion');
             return;
         }
 
-        $user = $this->app->db()->fetchRow(
-            'SELECT id, nom, prenom, email
-             FROM users
-             WHERE id = ? AND actif = 1 AND deleted_at IS NULL',
-            [(int) $userId]
-        );
-
-        if (!isset($user['id'])) {
-            $this->logout();
+        if ($user['role'] !== $role) {
+            $this->app->halt(403, 'Accès refusé.');
             return;
         }
 
-        $this->app->render('accueil', [
+        $this->app->render('dashboard/' . $role, [
             'user' => $user,
         ]);
     }
 
-    /**
-     * Déconnexion et destruction de la session.
-     */
-    public function logout(): void
+    private function dashboardUrl(string $role): string
     {
-        $_SESSION = [];
-
-        if (ini_get('session.use_cookies')) {
-            $params = session_get_cookie_params();
-
-            setcookie(
-                session_name(),
-                '',
-                time() - 42000,
-                $params['path'],
-                $params['domain'],
-                $params['secure'],
-                $params['httponly']
-            );
-        }
-
-        session_destroy();
-
-        $this->app->redirect(BASE_URL . '/login');
+        return BASE_URL . (self::DASHBOARDS[$role] ?? '/connexion');
     }
 
-    private function renderLogin(string $error, string $email): void
+    private function renderLogin(?string $error, string $email): void
     {
         $this->app->render('auth/login', [
             'error' => $error,

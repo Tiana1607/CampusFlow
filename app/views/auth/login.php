@@ -18,7 +18,7 @@ $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTE
             <p role="alert"><?= $escape($error) ?></p>
         <?php endif; ?>
 
-        <form method="post" action="<?= $escape(BASE_URL . '/login') ?>">
+        <form method="post" action="<?= $escape(BASE_URL . '/connexion') ?>">
             <div>
                 <label for="email">Adresse e-mail</label>
                 <input type="email" id="email" name="email" value="<?= $escape($email) ?>" autocomplete="email" required

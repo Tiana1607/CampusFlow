@@ -1,39 +1,18 @@
 <?php
 
-use app\controllers\ApiExampleController;
 use app\controllers\AuthController;
 use app\middlewares\SecurityHeadersMiddleware;
-use flight\Engine;
 use flight\net\Router;
 
-/**
- * Session PHP native, suffisante pour le login minimal.
- */
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+$router->group('', function (Router $router) {
 
-/** 
- * @var Router $router 
- * @var Engine $app
- */
+	$router->get('/', [AuthController::class, 'index']);
+	$router->get('/connexion', [AuthController::class, 'showLogin']);
+	$router->post('/connexion', [AuthController::class, 'login']);
+	$router->get('/espace-etudiant', [AuthController::class, 'dashboardEtudiant']);
+	$router->get('/espace-responsable', [AuthController::class, 'dashboardResponsable']);
+	$router->get('/espace-administrateur', [AuthController::class, 'dashboardAdmin']);
+	$router->post('/deconnexion', [AuthController::class, 'logout']);
 
-// This wraps all routes in the group with the SecurityHeadersMiddleware
-$router->group('', function(Router $router) use ($app) {
 
-	$router->get('/', function() use ($app) {
-		if (!empty($_SESSION['user_id'])) {
-			$app->redirect(BASE_URL . '/accueil');
-			return;
-		}
-
-		$app->redirect(BASE_URL . '/login');
-	});
-
-	$router->get('/login', [ AuthController::class, 'showLogin' ]);
-	$router->post('/login', [ AuthController::class, 'login' ]);
-	$router->get('/accueil', [ AuthController::class, 'home' ]);
-	$router->post('/logout', [ AuthController::class, 'logout' ]);
-
-	
-}, [ SecurityHeadersMiddleware::class ]);
+}, [SecurityHeadersMiddleware::class]);

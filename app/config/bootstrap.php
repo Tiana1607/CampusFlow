@@ -1,5 +1,6 @@
 <?php
 
+use app\utils\Session;
 /*
  * This is the file called bootstrap who's job is to make sure that all the
  * required services, plugins, connections, etc. are loaded and ready to go
@@ -22,6 +23,7 @@ $app = Flight::app();
  * will be returned by the require statement where you can assign it to a var.
  */
 $config = require('config.php');
+Session::start();
 
 /*
  * Load the services file.

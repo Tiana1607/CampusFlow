@@ -1,5 +1,4 @@
 <?php
-/** @var array<string, mixed>|\flight\util\Collection $user */
 $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 $nomComplet = trim((string) $user['prenom'] . ' ' . (string) $user['nom']);
 ?>

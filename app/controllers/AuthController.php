@@ -6,10 +6,6 @@ namespace app\controllers;
 
 use flight\Engine;
 
-/**
- * Authentification minimale : login, accueil, logout.
- * Pas encore de gestion de rôles ni de CSS.
- */
 class AuthController
 {
     protected Engine $app;

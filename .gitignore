@@ -1,0 +1,27 @@
+# Composer dependencies
+/vendor/
+
+# Local application configuration and runtime data
+/app/config/config.php
+/app/cache/
+/app/log/
+*.sqlite
+*.sqlite3
+*.db
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Logs and test/build output
+*.log
+/coverage/
+/build/
+/dist/
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

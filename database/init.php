@@ -13,7 +13,7 @@ if (PHP_SAPI !== 'cli') {
     exit('Ce script ne peut être lancé qu\'en ligne de commande.');
 }
 
-$dbFile     = __DIR__ . '/campusflow.sqlite';
+$dbFile     = __DIR__ . '/database.sqlite';
 $schemaFile = __DIR__ . '/schema.sql';
 $seedFile   = __DIR__ . '/seed.sql';
 
@@ -56,7 +56,7 @@ try {
 
     $users = [
         ['Admin',     'Alice',  'admin@campusflow.test',       'admin',       null,    0],
-        ['Responsable','Rojo',  'responsable@campusflow.test', 'responsable', null,    1],
+        ['Responsable','Rado',  'responsable@campusflow.test', 'responsable', null,    1],
         ['Rakoto',    'Hery',   'etudiant1@campusflow.test',   'etudiant',    'L2-G1', 0],
         ['Rasoa',     'Miora',  'etudiant2@campusflow.test',   'etudiant',    'L2-G1', 0],
     ];

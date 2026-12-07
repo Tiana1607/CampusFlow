@@ -43,6 +43,7 @@ $nonce = $nonce ?? '';
 
             <button type="submit" data-loading="Connexion...">Se connecter</button>
         </form>
+        <p>Pas encore de compte ? <a href="<?= $escape(BASE_URL . '/inscription') ?>">Créer un compte</a></p>
     </main>
 
     <script src="<?= $escape(BASE_URL . '/js/forms.js') ?>" nonce="<?= $escape($nonce) ?>" defer></script>

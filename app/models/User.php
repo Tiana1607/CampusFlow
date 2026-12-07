@@ -43,4 +43,27 @@ class User
 
         return $user === false ? null : $user;
     }
+
+    public function emailExists(string $email): bool
+    {
+        $statement = $this->db->prepare(
+            'SELECT 1 FROM users WHERE email = ? LIMIT 1'
+        );
+
+        $statement->execute([$email]);
+
+        return $statement->fetchColumn() !== false;
+    }
+
+    public function create(string $nom, string $prenom, string $email, string $motDePasseHash): int
+    {
+        $statement = $this->db->prepare(
+            'INSERT INTO users (nom, prenom, email, mot_de_passe_hash)
+             VALUES (?, ?, ?, ?)'
+        );
+
+        $statement->execute([$nom, $prenom, $email, $motDePasseHash]);
+
+        return (int) $this->db->lastInsertId();
+    }
 }

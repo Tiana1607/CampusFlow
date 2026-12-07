@@ -887,6 +887,7 @@ body.sidebar-collapsed .nav-group { padding-top: 6px; }
 .state-text { margin: 8px auto 0; max-width: 52ch; font-size: 13px; color: var(--body); }
 .state-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 22px; }
 
+.auth__main > .state-card { width: min(680px, 100%); }
 /* ============================================================
    ÉCRANS VISITEUR / CONNEXION
    ============================================================ */

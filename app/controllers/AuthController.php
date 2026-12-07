@@ -104,7 +104,8 @@ class AuthController
         }
 
         if ($user['role'] !== $role) {
-            $this->app->halt(403, 'Accès refusé.');
+            $this->app->response()->status(403);
+            $this->app->render('errors/error', ['code' => 403]);
             return;
         }
 

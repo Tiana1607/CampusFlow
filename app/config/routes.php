@@ -4,6 +4,8 @@ use app\controllers\AuthController;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\net\Router;
 
+$router = \Flight::router();
+
 $router->group('', function (Router $router) {
 
 	$router->get('/', [AuthController::class, 'index']);
@@ -16,3 +18,10 @@ $router->group('', function (Router $router) {
 
 
 }, [SecurityHeadersMiddleware::class]);
+
+\Flight::app()->map('notFound', static function (): void {
+    $app = \Flight::app();
+    $app->response()->status(404);
+    $app->render('errors/error', ['code' => 404]);
+});
+

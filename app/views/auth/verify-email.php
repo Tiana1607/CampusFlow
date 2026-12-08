@@ -1,24 +1,26 @@
 <?php
-$escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+/**
+ * Résultat de la vérification d'e-mail.
+ *
+ * Variables fournies par EmailVerificationController :
+ * - $message : message à afficher
+ */
 $message = $message ?? 'Lien de vérification invalide ou expiré.';
+$pageTitle = "Vérification de l'e-mail";
+$showLoginButton = false;
+
+ob_start();
 ?>
-<!DOCTYPE html>
-<html lang="fr">
+<section class="state-card" aria-labelledby="verify-title">
+  <span class="state-icon" aria-hidden="true"><?= icon('lock') ?></span>
+  <h1 class="state-title" id="verify-title">Vérification de l'adresse e-mail</h1>
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vérification de l'e-mail - CampusFlow</title>
-</head>
+  <p class="state-text" role="alert"><?= e($message) ?></p>
 
-<body>
-    <main>
-        <h1>Vérification de l'adresse e-mail</h1>
-
-        <p role="alert"><?= $escape($message) ?></p>
-
-        <p><a href="<?= $escape(BASE_URL . '/connexion') ?>">Aller à la connexion</a></p>
-    </main>
-</body>
-
-</html>
+  <div class="state-actions">
+    <a class="btn btn--primary" href="<?= e(url('/connexion')) ?>">Aller à la connexion</a>
+  </div>
+</section>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/../layouts/auth.php';

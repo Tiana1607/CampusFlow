@@ -215,4 +215,20 @@
       else window.location.href = "/";
     });
   });
+
+  /* ---------- Soumission unique (ex-data-once / ex-data-loading) ---------- */
+  document.querySelectorAll("form[data-once]").forEach(function (form) {
+    form.addEventListener("submit", function () {
+      if (form.dataset.submitting === "true") return;
+      form.dataset.submitting = "true";
+
+      var button = form.querySelector("[data-loading]");
+      if (button) {
+        button.dataset.originalLabel = button.textContent;
+        button.textContent = button.getAttribute("data-loading");
+        button.setAttribute("aria-disabled", "true");
+        window.setTimeout(function () { button.disabled = true; }, 0);
+      }
+    });
+  });
 })();

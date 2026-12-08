@@ -1,40 +1,40 @@
 <?php
-$escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+/**
+ * Tableau de bord étudiant.
+ *
+ * Variables fournies par AuthController :
+ * - $user    : utilisateur connecté
+ * - $flashes : messages flash de session
+ * - $csrf    : jeton CSRF
+ */
 $nomComplet = trim((string) $user['prenom'] . ' ' . (string) $user['nom']);
-$flashes = $flashes ?? [];
-$csrf = $csrf ?? '';
-$nonce = $nonce ?? '';
+$flashes = is_array($flashes ?? null) ? $flashes : [];
+$csrf = (string) ($csrf ?? '');
+$pageTitle = 'Espace étudiant';
+$activeNav = 'dashboard';
+$breadcrumbs = [['label' => 'Tableau de bord', 'href' => null]];
+
+ob_start();
 ?>
-<!DOCTYPE html>
-<html lang="fr">
+<section class="hero">
+  <div class="hero__body">
+    <span class="hero__eyebrow"><?= icon('graduation') ?> CampusFlow</span>
+    <h1 class="hero__title">Espace étudiant</h1>
+    <p class="hero__text">Bonjour <?= e($nomComplet) ?>.</p>
+  </div>
+</section>
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Espace étudiant - CampusFlow</title>
-</head>
+<section class="card card--pad account-card">
+  <div class="account-list">
+    <p>Rôle : <span class="badge badge--sun">étudiant</span></p>
+    <p>Adresse e-mail : <strong><?= e((string) $user['email']) ?></strong></p>
+  </div>
 
-<body>
-    <main>
-        <h1>Espace étudiant</h1>
-
-        <?php foreach ($flashes as $flash): ?>
-            <p role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>">
-                <?= $escape((string) $flash['message']) ?>
-            </p>
-        <?php endforeach; ?>
-
-        <p>Bonjour <?= $escape($nomComplet) ?>.</p>
-        <p>Rôle : étudiant</p>
-        <p>Adresse e-mail : <?= $escape((string) $user['email']) ?></p>
-
-        <form method="post" action="<?= $escape(BASE_URL . '/deconnexion') ?>" data-once>
-            <input type="hidden" name="_token" value="<?= $escape($csrf) ?>">
-            <button type="submit" data-loading="Déconnexion...">Se déconnecter</button>
-        </form>
-    </main>
-
-    <script src="<?= $escape(BASE_URL . '/js/forms.js') ?>" nonce="<?= $escape($nonce) ?>" defer></script>
-</body>
-
-</html>
+  <form method="post" action="<?= e(url('/deconnexion')) ?>" data-once>
+    <input type="hidden" name="_token" value="<?= e($csrf) ?>">
+    <button class="btn btn--secondary" type="submit" data-loading="Déconnexion...">Se déconnecter</button>
+  </form>
+</section>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/../layouts/app.php';

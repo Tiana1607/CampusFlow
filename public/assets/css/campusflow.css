@@ -1084,3 +1084,37 @@ body.sidebar-collapsed .nav-group { padding-top: 6px; }
     transition-duration: .001ms !important;
   }
 }
+
+/* ============================================================
+   COMPLÉMENTS — PAGES ISSUES DU PULL
+   ============================================================ */
+.auth-card--wide { width: min(560px, 100%); }
+.auth-card > .flash-stack { margin: 16px 0 0; }
+.auth-card > .flash--auth { margin-top: 16px; }
+.auth-card__foot p + p { margin-top: 6px; }
+.auth-card__foot a { color: var(--sun-700); font-weight: 700; }
+.auth-card__foot a:hover { text-decoration: underline; }
+
+.state-text a { color: var(--sun-700); font-weight: 700; word-break: break-all; }
+.state-text a:hover { text-decoration: underline; }
+
+.account-card { max-width: 680px; margin-top: 18px; }
+.account-list p + p { margin-top: 6px; }
+.account-card form { margin-top: 18px; }
+
+.mailbox-empty {
+  margin-top: 18px; padding: 18px;
+  border: 1px dashed var(--line-strong); border-radius: 14px;
+  text-align: center; color: var(--muted); font-size: 12.5px;
+}
+.mail-list { display: grid; gap: 12px; margin-top: 18px; }
+.mail-item {
+  padding: 14px 16px;
+  border: 1px solid var(--line); border-radius: 14px;
+  background: var(--surface-2);
+}
+.mail-item__subject { font-size: 13px; }
+.mail-item__meta { margin-top: 3px; font-size: 11px; color: var(--muted); }
+.mail-item__body { margin-top: 8px; font-size: 12px; word-break: break-all; }
+.mail-item__body a { color: var(--sun-700); font-weight: 700; }
+.mail-item__body a:hover { text-decoration: underline; }

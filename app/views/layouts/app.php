@@ -14,7 +14,8 @@ $user = $user ?? [];
 $pageTitle = $pageTitle ?? 'Tableau de bord';
 $activeNav = $activeNav ?? 'dashboard';
 $breadcrumbs = $breadcrumbs ?? [];
-$flashMessages = flash_take();
+// Les contrôleurs fournissent déjà $flashes (Session::flashes()).
+$flashMessages = is_array($flashes ?? null) ? $flashes : flash_take();
 
 require __DIR__ . '/head.php';
 ?>

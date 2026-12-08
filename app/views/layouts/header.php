@@ -67,6 +67,7 @@ $roleLabel = role_label($role);
         <a class="menu-pop__item" href="#"><?= icon('bell') ?> Notifications <span class="menu-pop__badge">3</span></a>
         <div class="menu-pop__divider"></div>
         <form method="post" action="<?= e(url('/deconnexion')) ?>">
+          <input type="hidden" name="_token" value="<?= e((string) ($csrf ?? '')) ?>">
           <button class="menu-pop__item menu-pop__item--danger" type="submit"><?= icon('logout') ?> Déconnexion</button>
         </form>
       </div>

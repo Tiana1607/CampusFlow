@@ -24,6 +24,9 @@ $ds = $ds ?? DIRECTORY_SEPARATOR;
 // Set your timezone (e.g., 'America/New_York', 'UTC')
 date_default_timezone_set('UTC');
 
+// Boîte mail simulée, utile pour tester les liens de vérification et de réinitialisation.
+define('MAIL_DEV', true);
+
 // Error reporting level (E_ALL recommended for development)
 error_reporting(E_ALL);
 

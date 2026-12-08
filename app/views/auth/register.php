@@ -1,73 +1,77 @@
 <?php
-$escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+/**
+ * Écran d'inscription.
+ *
+ * Variables fournies par AuthController :
+ * - $error   : message d'erreur éventuel
+ * - $old     : valeurs saisies à conserver
+ * - $flashes : messages flash de session
+ * - $csrf    : jeton CSRF
+ */
+$error = $error ?? null;
 $old = $old ?? ['nom' => '', 'prenom' => '', 'email' => ''];
-$flashes = $flashes ?? [];
-$csrf = $csrf ?? '';
-$nonce = $nonce ?? '';
+$flashes = is_array($flashes ?? null) ? $flashes : [];
+$csrf = (string) ($csrf ?? '');
+$pageTitle = 'Inscription';
+$showLoginButton = false;
+
+ob_start();
 ?>
-<!DOCTYPE html>
-<html lang="fr">
+<section class="auth-card auth-card--wide" aria-labelledby="register-title">
+  <h1 class="auth-card__title" id="register-title">Créer un compte CampusFlow</h1>
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inscription - CampusFlow</title>
-</head>
+  <?php partial('flash', ['messages' => $flashes]); ?>
 
-<body>
-    <main>
-        <h1>Créer un compte CampusFlow</h1>
+  <?php if ($error !== null && $error !== ''): ?>
+    <div class="flash flash--error flash--auth" role="alert">
+      <span class="flash__icon" aria-hidden="true"><?= icon('error') ?></span>
+      <div class="flash__body">
+        <p class="flash__label">Erreur</p>
+        <p class="flash__msg"><?= e($error) ?></p>
+      </div>
+    </div>
+  <?php endif; ?>
 
-        <?php foreach ($flashes as $flash): ?>
-            <p role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>">
-                <?= $escape((string) $flash['message']) ?>
-            </p>
-        <?php endforeach; ?>
+  <form class="auth-form" method="post" action="<?= e(url('/inscription')) ?>" data-once>
+    <input type="hidden" name="_token" value="<?= e($csrf) ?>">
 
-        <?php if ($error !== null): ?>
-            <p role="alert"><?= $escape($error) ?></p>
-        <?php endif; ?>
+    <div class="form-field">
+      <label class="form-label" for="nom">Nom</label>
+      <input class="form-input" type="text" id="nom" name="nom" value="<?= e((string) $old['nom']) ?>"
+        autocomplete="family-name" required autofocus>
+    </div>
 
-        <form method="post" action="<?= $escape(BASE_URL . '/inscription') ?>" data-once>
-            <input type="hidden" name="_token" value="<?= $escape($csrf) ?>">
+    <div class="form-field">
+      <label class="form-label" for="prenom">Prénom</label>
+      <input class="form-input" type="text" id="prenom" name="prenom" value="<?= e((string) $old['prenom']) ?>"
+        autocomplete="given-name" required>
+    </div>
 
-            <div>
-                <label for="nom">Nom</label>
-                <input type="text" id="nom" name="nom" value="<?= $escape((string) $old['nom']) ?>"
-                    autocomplete="family-name" required autofocus>
-            </div>
+    <div class="form-field">
+      <label class="form-label" for="email">Adresse e-mail</label>
+      <input class="form-input" type="email" id="email" name="email" value="<?= e((string) $old['email']) ?>"
+        autocomplete="email" required>
+    </div>
 
-            <div>
-                <label for="prenom">Prénom</label>
-                <input type="text" id="prenom" name="prenom" value="<?= $escape((string) $old['prenom']) ?>"
-                    autocomplete="given-name" required>
-            </div>
+    <div class="form-field">
+      <label class="form-label" for="mot_de_passe">Mot de passe</label>
+      <input class="form-input" type="password" id="mot_de_passe" name="mot_de_passe"
+        autocomplete="new-password" minlength="8" required>
+    </div>
 
-            <div>
-                <label for="email">Adresse e-mail</label>
-                <input type="email" id="email" name="email" value="<?= $escape((string) $old['email']) ?>"
-                    autocomplete="email" required>
-            </div>
+    <div class="form-field">
+      <label class="form-label" for="confirmation">Confirmation du mot de passe</label>
+      <input class="form-input" type="password" id="confirmation" name="confirmation"
+        autocomplete="new-password" minlength="8" required>
+    </div>
 
-            <div>
-                <label for="mot_de_passe">Mot de passe</label>
-                <input type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="new-password" minlength="8"
-                    required>
-            </div>
+    <button class="btn btn--primary btn--block" type="submit" data-loading="Inscription...">Créer mon compte</button>
+  </form>
 
-            <div>
-                <label for="confirmation">Confirmation du mot de passe</label>
-                <input type="password" id="confirmation" name="confirmation" autocomplete="new-password" minlength="8"
-                    required>
-            </div>
-
-            <button type="submit" data-loading="Inscription...">Créer mon compte</button>
-        </form>
-
-        <p>Déjà un compte ? <a href="<?= $escape(BASE_URL . '/connexion') ?>">Se connecter</a></p>
-    </main>
-
-    <script src="<?= $escape(BASE_URL . '/js/forms.js') ?>" nonce="<?= $escape($nonce) ?>" defer></script>
-</body>
-
-</html>
+  <div class="auth-card__foot">
+    <p>Déjà un compte ? <a href="<?= e(url('/connexion')) ?>">Se connecter</a></p>
+  </div>
+</section>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/../layouts/auth.php';

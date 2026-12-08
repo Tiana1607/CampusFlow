@@ -1,32 +1,38 @@
 <?php
-$escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+/**
+ * Confirmation d'inscription.
+ *
+ * Variables fournies par AuthController :
+ * - $email : adresse du compte créé
+ * - $link  : lien de vérification (mode développement)
+ */
+$email = (string) ($email ?? '');
+$link = (string) ($link ?? '');
+$pageTitle = 'Compte créé';
+$showLoginButton = false;
+
+ob_start();
 ?>
-<!DOCTYPE html>
-<html lang="fr">
+<section class="state-card" aria-labelledby="register-success-title">
+  <span class="state-icon" aria-hidden="true"><?= icon('check') ?></span>
+  <h1 class="state-title" id="register-success-title">Compte créé</h1>
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Compte créé - CampusFlow</title>
-</head>
+  <p class="state-text">
+    Votre compte a bien été créé avec l'adresse
+    <?= e($email) ?>.
+  </p>
+  <p class="state-text">Un e-mail de vérification doit être confirmé. En développement, utilisez ce lien :</p>
 
-<body>
-    <main>
-        <h1>Compte créé</h1>
+  <p class="state-text">
+    <a href="<?= e($link) ?>">
+      <?= e($link) ?>
+    </a>
+  </p>
 
-        <p>Votre compte a bien été créé avec l'adresse
-            <?= $escape($email) ?>.
-        </p>
-        <p>Un e-mail de vérification doit être confirmé. En développement, utilisez ce lien :</p>
-
-        <p>
-            <a href="<?= $escape($link) ?>">
-                <?= $escape($link) ?>
-            </a>
-        </p>
-
-        <p><a href="<?= $escape(BASE_URL . '/connexion') ?>">Aller à la connexion</a></p>
-    </main>
-</body>
-
-</html>
+  <div class="state-actions">
+    <a class="btn btn--primary" href="<?= e(url('/connexion')) ?>">Aller à la connexion</a>
+  </div>
+</section>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/../layouts/auth.php';

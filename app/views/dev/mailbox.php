@@ -1,61 +1,55 @@
 <?php
-$escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
-$mails = $mails ?? [];
-$flashes = $flashes ?? [];
-$csrf = $csrf ?? '';
+/**
+ * Boîte mail de développement.
+ *
+ * Variables fournies par MailboxController :
+ * - $mails   : e-mails simulés
+ * - $flashes : messages flash de session
+ * - $csrf    : jeton CSRF
+ */
+$mails = is_array($mails ?? null) ? $mails : [];
+$flashes = is_array($flashes ?? null) ? $flashes : [];
+$csrf = (string) ($csrf ?? '');
+$pageTitle = 'Boîte mail de développement';
+$showLoginButton = false;
+
+ob_start();
 ?>
-<!DOCTYPE html>
-<html lang="fr">
+<section class="auth-card auth-card--wide" aria-labelledby="mailbox-title">
+  <span class="auth-card__eyebrow"><?= icon('inbox') ?> Développement</span>
+  <h1 class="auth-card__title" id="mailbox-title">Boîte mail de développement</h1>
+  <p class="auth-card__sub">Les e-mails ne sont pas réellement envoyés. Ils sont enregistrés ici pour les tests.</p>
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Boîte mail de développement - CampusFlow</title>
-</head>
+  <?php partial('flash', ['messages' => $flashes]); ?>
 
-<body>
-    <main>
-        <h1>Boîte mail de développement</h1>
-        <p>Les e-mails ne sont pas réellement envoyés. Ils sont enregistrés ici pour les tests.</p>
+  <?php if ($mails === []): ?>
+    <p class="mailbox-empty">Aucun e-mail simulé pour le moment.</p>
+  <?php else: ?>
+    <ul class="mail-list">
+      <?php foreach ($mails as $mail): ?>
+        <li class="mail-item">
+          <p class="mail-item__subject"><strong><?= e((string) ($mail['subject'] ?? '')) ?></strong></p>
+          <p class="mail-item__meta">À : <?= e((string) ($mail['to'] ?? '')) ?></p>
+          <p class="mail-item__meta">Date : <?= e((string) ($mail['created_at'] ?? '')) ?></p>
+          <p class="mail-item__body">
+            <a href="<?= e((string) ($mail['body'] ?? '')) ?>">
+              <?= e((string) ($mail['body'] ?? '')) ?>
+            </a>
+          </p>
+        </li>
+      <?php endforeach; ?>
+    </ul>
 
-        <?php foreach ($flashes as $flash): ?>
-            <p role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>">
-                <?= $escape((string) $flash['message']) ?>
-            </p>
-        <?php endforeach; ?>
+    <form class="auth-form" method="post" action="<?= e(url('/boite-mail')) ?>" data-once>
+      <input type="hidden" name="_token" value="<?= e($csrf) ?>">
+      <button class="btn btn--danger btn--block" type="submit" data-loading="Suppression...">Vider la boîte</button>
+    </form>
+  <?php endif; ?>
 
-        <?php if ($mails === []): ?>
-            <p>Aucun e-mail simulé pour le moment.</p>
-        <?php else: ?>
-            <ul>
-                <?php foreach ($mails as $mail): ?>
-                    <li>
-                        <p><strong>
-                                <?= $escape((string) ($mail['subject'] ?? '')) ?>
-                            </strong></p>
-                        <p>À :
-                            <?= $escape((string) ($mail['to'] ?? '')) ?>
-                        </p>
-                        <p>Date :
-                            <?= $escape((string) ($mail['created_at'] ?? '')) ?>
-                        </p>
-                        <p>
-                            <a href="<?= $escape((string) ($mail['body'] ?? '')) ?>">
-                                <?= $escape((string) ($mail['body'] ?? '')) ?>
-                            </a>
-                        </p>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
-
-            <form method="post" action="<?= $escape(BASE_URL . '/boite-mail') ?>">
-                <input type="hidden" name="_token" value="<?= $escape($csrf) ?>">
-                <button type="submit">Vider la boîte</button>
-            </form>
-        <?php endif; ?>
-
-        <p><a href="<?= $escape(BASE_URL . '/') ?>">Retour à l'accueil</a></p>
-    </main>
-</body>
-
-</html>
+  <div class="auth-card__foot">
+    <p><a href="<?= e(url('/')) ?>">Retour à l'accueil</a></p>
+  </div>
+</section>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/../layouts/auth.php';

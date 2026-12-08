@@ -23,6 +23,10 @@ $app = Flight::app();
  * will be returned by the require statement where you can assign it to a var.
  */
 $config = require('config.php');
+
+// Helpers communs aux vues (échappement, URLs, icônes, partiels).
+require(dirname(__DIR__) . DIRECTORY_SEPARATOR . 'utils' . DIRECTORY_SEPARATOR . 'helpers.php');
+
 Session::start();
 
 /*

@@ -1,37 +1,21 @@
 <?php
-/**
- * Écran de connexion.
- *
- * Variables fournies par AuthController :
- * - $error : message d'erreur éventuel
- * - $email : adresse saisie
- */
-$error = $error ?? null;
-$email = (string) ($email ?? '');
-$pageTitle = 'Connexion';
-
-ob_start();
+$escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+$flashes = $flashes ?? [];
+$csrf = $csrf ?? '';
+$nonce = $nonce ?? '';
 ?>
-<section class="auth-card" aria-labelledby="login-title">
-  <span class="auth-card__eyebrow"><?= icon('graduation') ?> CampusFlow</span>
-  <h1 class="auth-card__title" id="login-title">Connexion à votre espace</h1>
-  <p class="auth-card__sub">Retrouvez vos annonces, vos événements et votre emploi du temps en un seul endroit.</p>
+<!DOCTYPE html>
+<html lang="fr">
 
-  <?php if ($error !== null && $error !== ''): ?>
-    <div class="flash flash--error flash--auth" role="alert">
-      <span class="flash__icon" aria-hidden="true"><?= icon('error') ?></span>
-      <div class="flash__body">
-        <p class="flash__label">Erreur</p>
-        <p class="flash__msg"><?= e($error) ?></p>
-      </div>
-    </div>
-  <?php endif; ?>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion - CampusFlow</title>
+</head>
 
-  <form class="auth-form" method="post" action="<?= e(url('/connexion')) ?>">
-    <div class="form-field">
-      <label class="form-label" for="email">Adresse e-mail</label>
-      <input class="form-input" type="email" id="email" name="email" value="<?= e($email) ?>" autocomplete="email" required autofocus>
-    </div>
+<body>
+    <main>
+        <h1>Connexion à CampusFlow</h1>
 
         <?php foreach ($flashes as $flash): ?>
             <p role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>">

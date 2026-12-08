@@ -296,8 +296,7 @@ class AuthController
         }
 
         if ($user['role'] !== $role) {
-            $this->app->response()->status(403);
-            $this->app->render('errors/error', ['code' => 403]);
+            $this->app->halt(403, $this->app->view()->fetch('errors/403'));
             return;
         }
 

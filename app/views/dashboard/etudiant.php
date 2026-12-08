@@ -1,20 +1,40 @@
 <?php
-/**
- * Tableau de bord étudiant.
- *
- * Contenu volontairement minimal : il sera complété après validation
- * des sections par les professeurs. Seuls le layout et ses partiels
- * sont utilisés pour le moment.
- *
- * Variables fournies par AuthController :
- * - $user : utilisateur connecté
- */
-$pageTitle = 'Espace étudiant';
-$activeNav = 'dashboard';
-
-ob_start();
+$escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+$nomComplet = trim((string) $user['prenom'] . ' ' . (string) $user['nom']);
+$flashes = $flashes ?? [];
+$csrf = $csrf ?? '';
+$nonce = $nonce ?? '';
 ?>
-<h1 class="page-title">Espace étudiant</h1>
-<?php
-$content = ob_get_clean();
-require __DIR__ . '/../layouts/app.php';
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Espace étudiant - CampusFlow</title>
+</head>
+
+<body>
+    <main>
+        <h1>Espace étudiant</h1>
+
+        <?php foreach ($flashes as $flash): ?>
+            <p role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>">
+                <?= $escape((string) $flash['message']) ?>
+            </p>
+        <?php endforeach; ?>
+
+        <p>Bonjour <?= $escape($nomComplet) ?>.</p>
+        <p>Rôle : étudiant</p>
+        <p>Adresse e-mail : <?= $escape((string) $user['email']) ?></p>
+
+        <form method="post" action="<?= $escape(BASE_URL . '/deconnexion') ?>" data-once>
+            <input type="hidden" name="_token" value="<?= $escape($csrf) ?>">
+            <button type="submit" data-loading="Déconnexion...">Se déconnecter</button>
+        </form>
+    </main>
+
+    <script src="<?= $escape(BASE_URL . '/js/forms.js') ?>" nonce="<?= $escape($nonce) ?>" defer></script>
+</body>
+
+</html>

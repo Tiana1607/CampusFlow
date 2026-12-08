@@ -42,6 +42,9 @@ $router->group('', function (Router $router) {
 	$router->post('/gestion-annonces/@id/restaurer', [AnnonceController::class, 'restore']);
 	$router->get('/annonces/@id', [AnnonceController::class, 'show']);
 	$router->get('/evenements', [EvenementController::class, 'index']);
+	$router->get('/evenements/@id/modifier', [EvenementController::class, 'edit']);
+	$router->post('/evenements/@id/modifier', [EvenementController::class, 'update']);
+	$router->post('/evenements/@id/annuler', [EvenementController::class, 'cancel']);
 	$router->get('/evenements/@id', [EvenementController::class, 'show']);
 	$router->get('/espace-responsable', [AuthController::class, 'dashboardResponsable']);
 	$router->get('/espace-administrateur', [AuthController::class, 'dashboardAdmin']);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\controllers;
 
 use app\models\Evenement;
+use app\models\Notification;
 use app\utils\Session;
 use flight\Engine;
 
@@ -22,10 +23,14 @@ class EvenementController
 
     private Evenement $evenements;
 
+    private Notification $notifications;
+
     public function __construct(Engine $app)
     {
         $this->app = $app;
-        $this->evenements = new Evenement($app->db());
+        $db = $app->db();
+        $this->evenements = new Evenement($db);
+        $this->notifications = new Notification($db);
     }
 
     public function index(): void
@@ -140,6 +145,269 @@ class EvenementController
             'user' => $user,
             'evenement' => $evenement,
             'participants' => $participants,
+            'canManage' => $user['role'] === 'responsable'
+                && (int) $evenement['createur_id'] === (int) $user['id']
+                && $evenement['statut'] === 'publie',
+            'csrf' => Session::csrfToken(),
+            'flashes' => Session::flashes(),
         ]);
+    }
+
+    public function edit(string $id): void
+    {
+        $user = $this->requireResponsable();
+
+        if ($user === null) {
+            return;
+        }
+
+        $evenement = $this->findEditable($id, (int) $user['id']);
+
+        if ($evenement === null) {
+            return;
+        }
+
+        $this->renderForm($user, $this->valuesFromEvent($evenement), null, (int) $evenement['id']);
+    }
+
+    public function update(string $id): void
+    {
+        $user = $this->requireResponsable();
+
+        if ($user === null) {
+            return;
+        }
+
+        $evenement = $this->findEditable($id, (int) $user['id']);
+
+        if ($evenement === null) {
+            return;
+        }
+
+        $values = $this->postedValues();
+
+        if (!$this->csrfValid()) {
+            Session::remove('_csrf');
+            $this->renderForm($user, $values, 'Votre session a expiré. Merci de réessayer.', (int) $evenement['id']);
+            return;
+        }
+
+        $dates = $this->validateValues($values);
+
+        if (is_string($dates)) {
+            $this->renderForm($user, $values, $dates, (int) $evenement['id']);
+            return;
+        }
+
+        $capacite = (int) $values['capacite'];
+        $changed = (string) $evenement['titre'] !== $values['titre']
+            || (string) ($evenement['description'] ?? '') !== $values['description']
+            || (string) $evenement['date_debut'] !== $dates['date_debut']
+            || (string) $evenement['date_fin'] !== $dates['date_fin']
+            || (string) $evenement['lieu'] !== $values['lieu']
+            || (int) $evenement['capacite'] !== $capacite;
+
+        if (!$this->evenements->updatePublishedByCreator(
+            (int) $evenement['id'],
+            (int) $user['id'],
+            $values['titre'],
+            $values['description'],
+            $dates['date_debut'],
+            $dates['date_fin'],
+            $values['lieu'],
+            $capacite
+        )) {
+            $this->renderForm($user, $values, 'Cet événement n’a pas pu être modifié.', (int) $evenement['id']);
+            return;
+        }
+
+        if ($changed) {
+            $notified = $this->notifications->notifyEventParticipants(
+                (int) $evenement['id'],
+                'L’événement « ' . $values['titre'] . ' » a été modifié.',
+                '/evenements/' . (int) $evenement['id']
+            );
+            Session::flash('success', 'Événement modifié. ' . $notified . ' inscrit' . ($notified === 1 ? '' : 's') . ' notifié' . ($notified === 1 ? '' : 's') . '.');
+        } else {
+            Session::flash('info', 'Aucune modification détectée.');
+        }
+
+        $this->app->redirect(BASE_URL . '/evenements/' . (int) $evenement['id']);
+    }
+
+    public function cancel(string $id): void
+    {
+        $user = $this->requireResponsable();
+
+        if ($user === null) {
+            return;
+        }
+
+        $evenement = $this->findEditable($id, (int) $user['id']);
+
+        if ($evenement === null) {
+            return;
+        }
+
+        if (!$this->csrfValid()) {
+            Session::remove('_csrf');
+            Session::flash('error', 'Votre session a expiré. Merci de réessayer.');
+            $this->app->redirect(BASE_URL . '/evenements/' . (int) $evenement['id']);
+            return;
+        }
+
+        if (!$this->evenements->cancelPublishedByCreator((int) $evenement['id'], (int) $user['id'])) {
+            Session::flash('error', 'Cet événement n’a pas pu être annulé.');
+            $this->app->redirect(BASE_URL . '/evenements/' . (int) $evenement['id']);
+            return;
+        }
+
+        $notified = $this->notifications->notifyEventParticipants(
+            (int) $evenement['id'],
+            'L’événement « ' . $evenement['titre'] . ' » a été annulé.',
+            '/evenements/' . (int) $evenement['id']
+        );
+        Session::flash('success', 'Événement annulé. ' . $notified . ' inscrit' . ($notified === 1 ? '' : 's') . ' notifié' . ($notified === 1 ? '' : 's') . '.');
+
+        $this->app->redirect(BASE_URL . '/evenements/' . (int) $evenement['id']);
+    }
+
+    private function requireResponsable(): ?array
+    {
+        $user = Session::user();
+
+        if ($user === null) {
+            $this->app->redirect(BASE_URL . '/connexion');
+            return null;
+        }
+
+        if (($user['role'] ?? '') !== 'responsable') {
+            $this->app->response()->status(403);
+            $this->app->render('errors/error', ['code' => 403]);
+            return null;
+        }
+
+        return $user;
+    }
+
+    private function findEditable(string $id, int $createurId): ?array
+    {
+        if (!ctype_digit($id) || (int) $id < 1) {
+            $this->notFound();
+            return null;
+        }
+
+        $evenement = $this->evenements->findEditableByCreator((int) $id, $createurId);
+
+        if ($evenement === null) {
+            $this->notFound();
+        }
+
+        return $evenement;
+    }
+
+    private function postedValues(): array
+    {
+        $data = $this->app->request()->data;
+        $values = [];
+
+        foreach (['titre', 'description', 'date_debut', 'date_fin', 'lieu', 'capacite'] as $field) {
+            $value = $data->{$field} ?? '';
+            $values[$field] = is_string($value) ? trim($value) : '';
+        }
+
+        return $values;
+    }
+
+    private function validateValues(array $values)
+    {
+        if ($values['titre'] === '' || $values['lieu'] === '') {
+            return 'Le titre et le lieu sont obligatoires.';
+        }
+
+        $length = static fn (string $value): int => function_exists('mb_strlen')
+            ? mb_strlen($value, 'UTF-8')
+            : strlen($value);
+
+        if ($length($values['titre']) > 150 || $length($values['lieu']) > 150) {
+            return 'Le titre et le lieu ne doivent pas dépasser 150 caractères.';
+        }
+
+        if ($length($values['description']) > 5000) {
+            return 'La description ne doit pas dépasser 5 000 caractères.';
+        }
+
+        $dateDebut = $this->storageDateTime($values['date_debut']);
+        $dateFin = $this->storageDateTime($values['date_fin']);
+
+        if ($dateDebut === null || $dateFin === null) {
+            return 'Veuillez saisir des dates et horaires valides.';
+        }
+
+        if ($dateFin <= $dateDebut) {
+            return 'La fin de l’événement doit être après son début.';
+        }
+
+        if (!ctype_digit($values['capacite']) || (int) $values['capacite'] < 1 || (int) $values['capacite'] > 10000) {
+            return 'La capacité doit être un nombre entier entre 1 et 10 000.';
+        }
+
+        return [
+            'date_debut' => $dateDebut,
+            'date_fin' => $dateFin,
+        ];
+    }
+
+    private function storageDateTime(string $value): ?string
+    {
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value);
+        $errors = \DateTimeImmutable::getLastErrors();
+
+        if ($date === false || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
+            return null;
+        }
+
+        if ($date->format('Y-m-d\TH:i') !== $value) {
+            return null;
+        }
+
+        return $date->format('Y-m-d H:i:s');
+    }
+
+    private function valuesFromEvent(array $evenement): array
+    {
+        return [
+            'titre' => (string) $evenement['titre'],
+            'description' => (string) ($evenement['description'] ?? ''),
+            'date_debut' => date('Y-m-d\TH:i', strtotime((string) $evenement['date_debut'])),
+            'date_fin' => date('Y-m-d\TH:i', strtotime((string) $evenement['date_fin'])),
+            'lieu' => (string) $evenement['lieu'],
+            'capacite' => (string) $evenement['capacite'],
+        ];
+    }
+
+    private function renderForm(array $user, array $values, ?string $formError, int $id): void
+    {
+        $this->app->render('evenements/form', [
+            'user' => $user,
+            'evenementId' => $id,
+            'values' => $values,
+            'formError' => $formError,
+            'csrf' => Session::csrfToken(),
+            'flashes' => Session::flashes(),
+        ]);
+    }
+
+    private function csrfValid(): bool
+    {
+        $token = $this->app->request()->data->_token ?? '';
+
+        return is_string($token) && Session::verifyCsrf($token);
+    }
+
+    private function notFound(): void
+    {
+        $this->app->response()->status(404);
+        $this->app->render('errors/404');
     }
 }

@@ -112,6 +112,7 @@ class Evenement
     {
         $statement = $this->db->prepare(
             "SELECT e.id, e.titre, e.description, e.date_debut, e.date_fin, e.lieu,
+                    e.createur_id,
                     e.capacite, e.statut,
                     (SELECT COUNT(*) FROM inscriptions i WHERE i.evenement_id = e.id) AS inscrits
              FROM evenements e
@@ -126,6 +127,86 @@ class Evenement
         $evenement = $statement->fetch(PDO::FETCH_ASSOC);
 
         return is_array($evenement) ? $evenement : null;
+    }
+
+    /**
+     * Retourne un événement publié modifiable par son créateur.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findEditableByCreator(int $id, int $createurId): ?array
+    {
+        $statement = $this->db->prepare(
+            "SELECT id, titre, description, date_debut, date_fin, lieu, capacite, statut
+             FROM evenements
+             WHERE id = :id
+               AND createur_id = :createur_id
+               AND statut = 'publie'
+               AND deleted_at IS NULL
+             LIMIT 1"
+        );
+        $statement->bindValue(':id', $id, PDO::PARAM_INT);
+        $statement->bindValue(':createur_id', $createurId, PDO::PARAM_INT);
+        $statement->execute();
+
+        $evenement = $statement->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($evenement) ? $evenement : null;
+    }
+
+    public function updatePublishedByCreator(
+        int $id,
+        int $createurId,
+        string $titre,
+        string $description,
+        string $dateDebut,
+        string $dateFin,
+        string $lieu,
+        int $capacite
+    ): bool {
+        $statement = $this->db->prepare(
+            "UPDATE evenements
+             SET titre = :titre,
+                 description = :description,
+                 date_debut = :date_debut,
+                 date_fin = :date_fin,
+                 lieu = :lieu,
+                 capacite = :capacite,
+                 updated_at = datetime('now')
+             WHERE id = :id
+               AND createur_id = :createur_id
+               AND statut = 'publie'
+               AND deleted_at IS NULL"
+        );
+        $statement->bindValue(':titre', $titre, PDO::PARAM_STR);
+        $statement->bindValue(':description', $description, PDO::PARAM_STR);
+        $statement->bindValue(':date_debut', $dateDebut, PDO::PARAM_STR);
+        $statement->bindValue(':date_fin', $dateFin, PDO::PARAM_STR);
+        $statement->bindValue(':lieu', $lieu, PDO::PARAM_STR);
+        $statement->bindValue(':capacite', $capacite, PDO::PARAM_INT);
+        $statement->bindValue(':id', $id, PDO::PARAM_INT);
+        $statement->bindValue(':createur_id', $createurId, PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->rowCount() > 0;
+    }
+
+    public function cancelPublishedByCreator(int $id, int $createurId): bool
+    {
+        $statement = $this->db->prepare(
+            "UPDATE evenements
+             SET statut = 'annule',
+                 updated_at = datetime('now')
+             WHERE id = :id
+               AND createur_id = :createur_id
+               AND statut = 'publie'
+               AND deleted_at IS NULL"
+        );
+        $statement->bindValue(':id', $id, PDO::PARAM_INT);
+        $statement->bindValue(':createur_id', $createurId, PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->rowCount() > 0;
     }
 
     /**

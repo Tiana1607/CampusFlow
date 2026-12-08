@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\controllers;
 
 use app\models\Annonce;
+use app\models\Notification;
 use app\utils\Session;
 use flight\Engine;
 
@@ -18,10 +19,14 @@ class AnnonceController
 
     private Annonce $annonces;
 
+    private Notification $notifications;
+
     public function __construct(Engine $app)
     {
         $this->app = $app;
-        $this->annonces = new Annonce($app->db());
+        $db = $app->db();
+        $this->annonces = new Annonce($db);
+        $this->notifications = new Notification($db);
     }
 
     public function index(): void
@@ -167,14 +172,23 @@ class AnnonceController
             return;
         }
 
-        $this->annonces->create(
+        $annonceId = $this->annonces->create(
             (int) $user['id'],
             $values['titre'],
             $values['contenu'],
             $values['statut']
         );
 
-        Session::flash('success', 'Annonce créée.');
+        if ($values['statut'] === 'publie') {
+            $notified = $this->notifications->notifyStudents(
+                'Nouvelle annonce publiée : « ' . $values['titre'] . ' ».',
+                '/annonces/' . $annonceId
+            );
+            Session::flash('success', 'Annonce publiée. ' . $notified . ' étudiant' . ($notified === 1 ? '' : 's') . ' notifié' . ($notified === 1 ? '' : 's') . '.');
+        } else {
+            Session::flash('success', 'Annonce enregistrée en brouillon.');
+        }
+
         $this->app->redirect(BASE_URL . '/gestion-annonces?mode=gestion');
     }
 
@@ -239,7 +253,16 @@ class AnnonceController
             return;
         }
 
-        Session::flash('success', 'Annonce modifiée.');
+        if (($annonce['statut'] ?? '') !== 'publie' && $values['statut'] === 'publie') {
+            $notified = $this->notifications->notifyStudents(
+                'Nouvelle annonce publiée : « ' . $values['titre'] . ' ».',
+                '/annonces/' . (int) $annonce['id']
+            );
+            Session::flash('success', 'Annonce publiée. ' . $notified . ' étudiant' . ($notified === 1 ? '' : 's') . ' notifié' . ($notified === 1 ? '' : 's') . '.');
+        } else {
+            Session::flash('success', 'Annonce modifiée.');
+        }
+
         $this->app->redirect(BASE_URL . '/gestion-annonces?mode=gestion');
     }
 
@@ -425,4 +448,5 @@ class AnnonceController
 
         return is_string($token) && Session::verifyCsrf($token);
     }
+
 }

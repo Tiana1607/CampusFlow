@@ -12,6 +12,66 @@ class Notification
         $this->db = $db;
     }
 
+    public function notify(int $userId, string $message, ?string $lien = null): void
+    {
+        $statement = $this->db->prepare(
+            'INSERT INTO notifications (user_id, message, lien)
+             SELECT id, :message, :lien
+             FROM users
+             WHERE id = :user_id
+               AND actif = 1
+               AND deleted_at IS NULL
+               AND notifications_actives = 1'
+        );
+        $statement->bindValue(':user_id', $userId, PDO::PARAM_INT);
+        $statement->bindValue(':message', $message, PDO::PARAM_STR);
+        $statement->bindValue(':lien', $lien, $lien === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $statement->execute();
+    }
+
+    public function notifyStudents(string $message, ?string $lien = null): int
+    {
+        $statement = $this->db->prepare(
+            "SELECT id
+             FROM users
+             WHERE role = 'etudiant'
+               AND actif = 1
+               AND deleted_at IS NULL
+               AND notifications_actives = 1"
+        );
+        $statement->execute();
+        $userIds = $statement->fetchAll(PDO::FETCH_COLUMN);
+
+        foreach ($userIds as $userId) {
+            $this->notify((int) $userId, $message, $lien);
+        }
+
+        return count($userIds);
+    }
+
+    public function notifyEventParticipants(int $evenementId, string $message, ?string $lien = null): int
+    {
+        $statement = $this->db->prepare(
+            "SELECT users.id
+             FROM inscriptions
+             INNER JOIN users ON users.id = inscriptions.user_id
+             WHERE inscriptions.evenement_id = :evenement_id
+               AND users.role = 'etudiant'
+               AND users.actif = 1
+               AND users.deleted_at IS NULL
+               AND users.notifications_actives = 1"
+        );
+        $statement->bindValue(':evenement_id', $evenementId, PDO::PARAM_INT);
+        $statement->execute();
+        $userIds = $statement->fetchAll(PDO::FETCH_COLUMN);
+
+        foreach ($userIds as $userId) {
+            $this->notify((int) $userId, $message, $lien);
+        }
+
+        return count($userIds);
+    }
+
     public function paginateForUser(int $userId, int $page, int $perPage): array
     {
         $count = $this->db->prepare('SELECT COUNT(*) FROM notifications WHERE user_id = ?');

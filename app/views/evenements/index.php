@@ -268,8 +268,11 @@ ob_start();
                 <a class="btn btn--secondary btn--sm" href="<?= e(url('/evenements/' . (int) ($evenement['id'] ?? 0) . '/modifier')) ?>">
                   <?= icon('edit') ?> Modifier
                 </a>
-                <button class="btn btn--danger btn--sm" type="button" data-modal-open
-                    data-confirm-action="<?= e(url('/evenements/' . (int) ($evenement['id'] ?? 0) . '/supprimer')) ?>">
+                <button class="btn btn--danger-outline btn--sm" type="button" data-modal-open
+                    data-confirm-action="<?= e(url('/evenements/' . (int) ($evenement['id'] ?? 0) . '/supprimer')) ?>"
+                    data-confirm-title="Déplacer cet événement dans la corbeille ?"
+                    data-confirm-text="L’événement sera masqué aux étudiants. Vous pourrez le restaurer depuis la corbeille."
+                    data-confirm-label="Déplacer dans la corbeille">
                   <?= icon('trash') ?> Supprimer
                 </button>
               </div>
@@ -288,16 +291,6 @@ ob_start();
     ]); ?>
   <?php endif; ?>
 </div>
-<?php if ($modeGestion): ?>
-  <?php partial('confirm_modal', [
-      'id' => 'confirmModal',
-      'title' => 'Déplacer cet événement dans la corbeille ?',
-      'text' => 'L’événement sera masqué aux étudiants. Vous pourrez le restaurer depuis la corbeille.',
-      'confirmLabel' => 'Déplacer dans la corbeille',
-      'action' => '#',
-      'csrf' => $csrf,
-  ]); ?>
-<?php endif; ?>
 <?php
 $content = ob_get_clean();
 require __DIR__ . '/../layouts/app.php';

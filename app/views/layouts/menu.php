@@ -17,6 +17,10 @@ $pilotage = [
   ['key' => 'evenements', 'label' => 'Événements', 'icon' => 'calendar', 'href' => in_array($role, ['etudiant', 'responsable'], true) ? url('/evenements') : '#'],
   ['key' => 'emploi-du-temps', 'label' => 'Emploi du temps', 'icon' => 'clock', 'href' => url('/emploi-du-temps')],
 ];
+$pilotage = array_values(array_filter(
+  $pilotage,
+  static fn(array $item): bool => $item['href'] !== '#'
+));
 
 if ($role !== 'admin') {
   $pilotage[] = [
@@ -51,17 +55,6 @@ $groups = [
   ['title' => 'Pilotage', 'items' => $pilotage],
 ];
 
-if ($role === 'responsable') {
-  $groups[] = [
-    'title' => 'Gestion',
-    'items' => [
-      ['key' => 'demandes', 'label' => 'Demandes', 'icon' => 'file', 'href' => '#', 'badge' => '5'],
-      ['key' => 'signalements', 'label' => 'Signalements', 'icon' => 'alert', 'href' => '#', 'badge' => '3'],
-      ['key' => 'planning', 'label' => 'Planning / salles', 'icon' => 'building', 'href' => '#'],
-    ],
-  ];
-}
-
 if ($role === 'admin') {
   $groups[] = [
     'title' => 'Administration',
@@ -82,7 +75,6 @@ if ($role === 'admin') {
         'badge' => ($pendingDemandes ?? 0) > 0 ? (string) $pendingDemandes : null,
       ],
       ['key' => 'salles', 'label' => 'Salles & bâtiments', 'icon' => 'building', 'href' => url('/salles')],
-      ['key' => 'signalements', 'label' => 'Signalements', 'icon' => 'alert', 'href' => '#', 'badge' => '3'],
       ['key' => 'journal', 'label' => 'Journal d’activité', 'icon' => 'chart', 'href' => url('/journal')],
     ],
   ];
@@ -90,28 +82,6 @@ if ($role === 'admin') {
 
 $groups[] = ['title' => 'Mon compte', 'items' => $compte];
 
-$cards = [
-  'etudiant' => [
-    'icon' => 'sparkles',
-    'title' => 'Ne rien manquer',
-    'text' => 'Suivez les annonces, les événements et l’avancement de vos demandes.',
-    'action' => 'Voir mes notifications',
-  ],
-  'responsable' => [
-    'icon' => 'alert',
-    'title' => '3 signalements à suivre',
-    'text' => 'Un signalement urgent attend une prise en charge dans le bâtiment A.',
-    'action' => 'Ouvrir les signalements',
-  ],
-  'admin' => [
-    'icon' => 'shield',
-    'title' => '4 comptes actifs',
-    'text' => 'Les comptes de démonstration sont opérationnels et à jour.',
-    'action' => 'Gérer les comptes',
-  ],
-];
-
-$card = $cards[$role] ?? $cards['etudiant'];
 ?>
 <aside class="sidebar" id="sidebar" aria-label="Navigation latérale">
   <div class="sidebar__head">
@@ -146,11 +116,4 @@ $card = $cards[$role] ?? $cards['etudiant'];
       </div>
     <?php endforeach; ?>
   </nav>
-
-  <div class="sidebar-card">
-    <span class="sidebar-card__icon" aria-hidden="true"><?= icon($card['icon']) ?></span>
-    <p class="sidebar-card__title"><?= e($card['title']) ?></p>
-    <p class="sidebar-card__text"><?= e($card['text']) ?></p>
-    <a class="btn btn--soft btn--sm btn--block" href="#"><?= e($card['action']) ?></a>
-  </div>
 </aside>

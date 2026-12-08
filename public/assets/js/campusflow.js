@@ -61,6 +61,15 @@
       closeSidebar();
   });
 
+  document.addEventListener("keydown", function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      var search = document.querySelector(".topbar__search input");
+      if (!search) return;
+      e.preventDefault();
+      search.focus();
+    }
+  });
+
   isDesktop.addEventListener("change", function (e) {
     if (e.matches) closeSidebar();
   });
@@ -181,9 +190,63 @@
   var modal = document.getElementById("confirmModal");
   if (modal) {
     var lastFocus = null;
+    var modalForm = modal.querySelector("[data-confirm-form]");
+    var modalFields = modal.querySelector("[data-confirm-fields]");
+    var modalTitle = modal.querySelector(".modal__title");
+    var modalText = modal.querySelector("[data-confirm-text]");
+    var confirmLabel = modal.querySelector("[data-confirm-label]");
+    var confirmButton = modal.querySelector("[data-confirm-form] button[type='submit']");
 
-    function openModal() {
+    function openModal(trigger, sourceForm) {
       lastFocus = document.activeElement;
+      var title =
+        trigger.getAttribute("data-confirm-title") ||
+        (sourceForm && sourceForm.getAttribute("data-confirm-title")) ||
+        "Confirmer cette action";
+      var text =
+        trigger.getAttribute("data-confirm-text") ||
+        (sourceForm && sourceForm.getAttribute("data-confirm")) ||
+        "Vérifiez les détails avant de continuer.";
+      var label =
+        trigger.getAttribute("data-confirm-label") ||
+        (sourceForm &&
+          sourceForm.querySelector("button[type='submit'], button:not([type])") &&
+          sourceForm
+            .querySelector("button[type='submit'], button:not([type])")
+            .textContent.trim()) ||
+        "Confirmer";
+
+      if (modalTitle) modalTitle.textContent = title;
+      if (modalText) modalText.textContent = text;
+      if (confirmLabel) confirmLabel.textContent = label;
+      if (modalForm && sourceForm) {
+        modalForm.action = sourceForm.action;
+        modalForm.method = sourceForm.method;
+        if (modalFields) {
+          modalFields.textContent = "";
+          sourceForm
+            .querySelectorAll("input[name], select[name], textarea[name]")
+            .forEach(function (field) {
+              if (field.name === "_token") return;
+              if (
+                (field.type === "checkbox" || field.type === "radio") &&
+                !field.checked
+              ) {
+                return;
+              }
+              var hidden = document.createElement("input");
+              hidden.type = "hidden";
+              hidden.name = field.name;
+              hidden.value = field.value;
+              modalFields.appendChild(hidden);
+            });
+        }
+      } else if (modalForm) {
+        var action = trigger.getAttribute("data-confirm-action");
+        if (action) modalForm.action = action;
+      }
+
+      body.classList.add("modal-open");
       modal.hidden = false;
       var focusable = modal.querySelector(
         "button, [href], input, select, textarea",
@@ -193,16 +256,14 @@
 
     function closeModal() {
       modal.hidden = true;
+      body.classList.remove("modal-open");
       if (lastFocus) lastFocus.focus();
     }
 
     document.querySelectorAll("[data-modal-open]").forEach(function (btn) {
       btn.addEventListener("click", function (e) {
         e.preventDefault();
-        var action = btn.getAttribute("data-confirm-action");
-        var form = modal.querySelector("form");
-        if (form && action) form.setAttribute("action", action);
-        openModal();
+        openModal(btn, null);
       });
     });
 
@@ -217,7 +278,7 @@
       }
       if (e.key === "Tab") {
         var items = modal.querySelectorAll(
-          "button, [href], input, select, textarea",
+          "button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled)",
         );
         if (!items.length) return;
         var first = items[0];
@@ -230,6 +291,18 @@
           first.focus();
         }
       }
+    });
+
+    document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+      form.addEventListener("submit", function (event) {
+        var message = form.getAttribute("data-confirm") || "Confirmer cette action ?";
+        if (/supprimer|refuser|désactiver|corbeille/i.test(message)) {
+          event.preventDefault();
+          openModal(form, form);
+          return;
+        }
+        if (!window.confirm(message)) event.preventDefault();
+      });
     });
   }
 
@@ -252,6 +325,7 @@
   /* ---------- Soumission unique (ex-data-once / ex-data-loading) ---------- */
   document.querySelectorAll("form[data-once]").forEach(function (form) {
     form.addEventListener("submit", function () {
+      if (form.hasAttribute("data-confirm")) return;
       if (form.dataset.submitting === "true") return;
       form.dataset.submitting = "true";
 
@@ -267,14 +341,4 @@
     });
   });
 
-  document.querySelectorAll("form[data-confirm]").forEach(function (form) {
-    form.addEventListener("submit", function (event) {
-      var message =
-        form.getAttribute("data-confirm") || "Confirmer cette action ?";
-
-      if (!window.confirm(message)) {
-        event.preventDefault();
-      }
-    });
-  });
 })();

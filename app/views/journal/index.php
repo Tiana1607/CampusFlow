@@ -92,7 +92,7 @@ ob_start();
     </div>
 </form>
 
-<div style="height: 16px"></div>
+<div class="section-space" aria-hidden="true"></div>
 
 <?php if ($entrees === []): ?>
     <?php partial('empty_state', [
@@ -106,8 +106,15 @@ ob_start();
             : null,
     ]); ?>
 <?php else: ?>
-    <div class="card">
-        <div class="table-wrap">
+    <section class="card" aria-labelledby="journal-list-title">
+        <div class="card__head">
+            <div>
+                <h2 class="card__title" id="journal-list-title">Activité récente</h2>
+                <p class="card__sub"><?= $total ?> entrée<?= $total > 1 ? 's' : '' ?></p>
+            </div>
+        </div>
+        <div class="card__body">
+          <div class="table-wrap" role="region" aria-label="Journal d’activité" tabindex="0">
             <table class="table">
                 <thead>
                     <tr>
@@ -127,7 +134,7 @@ ob_start();
                         $objetId = (int) ($entree['objet_id'] ?? 0);
                         ?>
                         <tr>
-                            <td>
+                            <td data-label="Date">
                                 <span class="table__title">
                                     <?= $timestamp !== false ? e(date_fr($timestamp)) : e((string) $entree['created_at']) ?>
                                 </span>
@@ -135,7 +142,7 @@ ob_start();
                                     <span class="table__sub"><?= e(date('H:i', $timestamp)) ?></span>
                                 <?php endif; ?>
                             </td>
-                            <td>
+                            <td data-label="Utilisateur">
                                 <?php if ((int) ($entree['user_id'] ?? 0) > 0): ?>
                                     <a class="table__title" href="<?= e(url('/utilisateur?id=' . (int) $entree['user_id'])) ?>">
                                         <?= e($utilisateur !== '' ? $utilisateur : (string) ($entree['email'] ?? '')) ?>
@@ -147,12 +154,12 @@ ob_start();
                                     <span class="muted">Système</span>
                                 <?php endif; ?>
                             </td>
-                            <td>
+                            <td data-label="Action">
                                 <span class="badge badge--info">
                                     <?= e(\app\models\Journal::actionLabel((string) $entree['action'])) ?>
                                 </span>
                             </td>
-                            <td>
+                            <td data-label="Objet">
                                 <?php if ($objetType === 'user' && $objetId > 0): ?>
                                     <a href="<?= e(url('/utilisateur?id=' . $objetId)) ?>">Utilisateur #<?= $objetId ?></a>
                                 <?php elseif ($objetType === 'cours' && $objetId > 0): ?>
@@ -166,7 +173,7 @@ ob_start();
                                     <span class="muted">—</span>
                                 <?php endif; ?>
                             </td>
-                            <td>
+                            <td data-label="Détails">
                                 <?php if (!empty($entree['details'])): ?>
                                     <?= e((string) $entree['details']) ?>
                                 <?php else: ?>
@@ -177,8 +184,9 @@ ob_start();
                     <?php endforeach; ?>
                 </tbody>
             </table>
+          </div>
         </div>
-    </div>
+    </section>
 
     <?php partial('pagination', [
         'page' => $page,

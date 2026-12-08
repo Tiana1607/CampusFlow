@@ -90,7 +90,7 @@ ob_start();
                 data-confirm="Supprimer le compte de <?= e($nomComplet) ?> ?">
                 <input type="hidden" name="_token" value="<?= e($csrf) ?>">
                 <input type="hidden" name="id" value="<?= (int) $target['id'] ?>">
-                <button class="btn btn--danger" type="submit"><?= icon('trash') ?> Supprimer</button>
+                <button class="btn btn--danger-outline" type="submit"><?= icon('trash') ?> Supprimer</button>
             </form>
         <?php endif; ?>
 

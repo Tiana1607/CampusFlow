@@ -41,16 +41,13 @@ $csrf = is_string($csrf ?? null) ? $csrf : '';
     <div class="modal__actions">
       <button class="btn btn--ghost" type="button" data-modal-close><?= e($cancelLabel) ?></button>
 
-      <?php if ($action !== null && (string) $action !== ''): ?>
-        <form method="<?= e($method) ?>" action="<?= e((string) $action) ?>">
-          <?php if ($csrf !== ''): ?>
-            <input type="hidden" name="_token" value="<?= e($csrf) ?>">
-          <?php endif; ?>
-          <button class="btn btn--danger" type="submit"><?= icon('trash') ?> <?= e($confirmLabel) ?></button>
-        </form>
-      <?php else: ?>
-        <button class="btn btn--danger" type="button" data-modal-confirm><?= icon('trash') ?> <?= e($confirmLabel) ?></button>
-      <?php endif; ?>
+      <form method="<?= e($method) ?>" action="<?= e((string) ($action ?? '')) ?>" data-confirm-form>
+        <?php if ($csrf !== ''): ?>
+          <input type="hidden" name="_token" value="<?= e($csrf) ?>">
+        <?php endif; ?>
+        <div data-confirm-fields></div>
+        <button class="btn btn--danger" type="submit"><?= icon('trash') ?> <span data-confirm-label><?= e($confirmLabel) ?></span></button>
+      </form>
     </div>
   </div>
 </div>

@@ -39,11 +39,20 @@ require __DIR__ . '/head.php';
 
     <main class="page" id="contenu">
       <div class="page__inner">
-        <?php partial('flash', ['messages' => $flashMessages]); ?>
+        <?php partial('flash', ['messages' => $flashMessages, 'asToast' => true]); ?>
         <?php partial('breadcrumb', ['items' => $breadcrumbs]); ?>
         <?= $content ?>
       </div>
     </main>
+
+    <?php partial('confirm_modal', [
+      'id' => 'confirmModal',
+      'title' => 'Confirmer cette action',
+      'text' => 'Vérifiez les détails avant de continuer.',
+      'confirmLabel' => 'Confirmer',
+      'action' => '#',
+      'csrf' => \app\utils\Session::csrfToken(),
+    ]); ?>
 
     <?php require __DIR__ . '/footer.php'; ?>
   </div>

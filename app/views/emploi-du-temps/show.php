@@ -40,7 +40,7 @@ ob_start();
                 data-confirm="Supprimer le cours « <?= e((string) $cours['intitule']) ?> » ?">
                 <input type="hidden" name="_token" value="<?= e($csrf) ?>">
                 <input type="hidden" name="id" value="<?= $id ?>">
-                <button class="btn btn--danger" type="submit"><?= icon('trash') ?> Supprimer</button>
+                <button class="btn btn--danger-outline" type="submit"><?= icon('trash') ?> Supprimer</button>
             </form>
         <?php endif; ?>
         <a class="btn btn--ghost" href="<?= e(url('/emploi-du-temps')) ?>">Retour</a>
@@ -82,7 +82,7 @@ ob_start();
     </dl>
 
     <?php if (!empty($cours['infos'])): ?>
-        <div style="height: 16px"></div>
+        <div class="section-space" aria-hidden="true"></div>
         <p class="card__title">Informations</p>
         <p><?= nl2br(e((string) $cours['infos'])) ?></p>
     <?php endif; ?>

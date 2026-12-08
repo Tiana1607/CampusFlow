@@ -82,7 +82,7 @@ ob_start();
                 data-confirm="Supprimer la salle <?= e((string) $salle['nom']) ?> ?">
                 <input type="hidden" name="_token" value="<?= e($csrf) ?>">
                 <input type="hidden" name="id" value="<?= (int) $salle['id'] ?>">
-                <button class="btn btn--danger" type="submit">
+                <button class="btn btn--danger-outline" type="submit">
                     <?= icon('trash') ?> Supprimer
                 </button>
             </form>
@@ -129,7 +129,7 @@ ob_start();
                 <?php if ($cours === []): ?>
                     <p class="muted">Aucun cours prévu dans cette salle.</p>
                 <?php else: ?>
-                    <div class="table-wrap">
+                    <div class="table-wrap" role="region" aria-label="Cours prévus dans cette salle" tabindex="0">
                         <table class="table">
                             <thead>
                                 <tr>
@@ -142,17 +142,17 @@ ob_start();
                             <tbody>
                                 <?php foreach ($cours as $coursItem): ?>
                                     <tr>
-                                        <td>
+                                        <td data-label="Date">
                                             <?= e(date_fr(strtotime((string) $coursItem['date']))) ?>
                                         </td>
-                                        <td>
+                                        <td data-label="Horaire">
                                             <?= e((string) $coursItem['heure_debut']) ?> –
                                             <?= e((string) $coursItem['heure_fin']) ?>
                                         </td>
-                                        <td>
+                                        <td data-label="Intitulé">
                                             <?= e((string) $coursItem['intitule']) ?>
                                         </td>
-                                        <td>
+                                        <td data-label="Groupe">
                                             <?= e((string) $coursItem['groupe']) ?>
                                         </td>
                                     </tr>

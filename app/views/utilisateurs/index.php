@@ -138,7 +138,7 @@ ob_start();
     </div>
 </form>
 
-<div style="height: 16px"></div>
+<div class="section-space" aria-hidden="true"></div>
 
 <?php if ($users === []): ?>
     <?php partial('empty_state', [
@@ -152,8 +152,15 @@ ob_start();
             : ['label' => 'Voir les comptes en attente', 'href' => url('/utilisateurs-en-attente'), 'icon' => 'clock'],
     ]); ?>
 <?php else: ?>
-    <div class="card">
-        <div class="table-wrap">
+    <section class="card" aria-labelledby="users-list-title">
+        <div class="card__head">
+            <div>
+                <h2 class="card__title" id="users-list-title">Comptes utilisateurs</h2>
+                <p class="card__sub"><?= $total ?> compte<?= $total > 1 ? 's' : '' ?></p>
+            </div>
+        </div>
+        <div class="card__body">
+          <div class="table-wrap" role="region" aria-label="Liste des utilisateurs" tabindex="0">
             <table class="table">
                 <thead>
                     <tr>
@@ -177,30 +184,30 @@ ob_start();
                         $nomComplet = trim((string) $account['prenom'] . ' ' . (string) $account['nom']);
                         ?>
                         <tr>
-                            <td>
+                            <td data-label="Nom">
                                 <span class="table__title"><?= e($nomComplet) ?></span>
                                 <?php if ($isSelf): ?>
                                     <span class="badge badge--sun">Vous</span>
                                 <?php endif; ?>
                             </td>
-                            <td><?= e((string) $account['email']) ?></td>
-                            <td>
+                            <td data-label="E-mail"><?= e((string) $account['email']) ?></td>
+                            <td data-label="Rôle">
                                 <span class="badge <?= e($roleBadges[$role] ?? 'badge--neutral') ?>">
                                     <?= e($roleLabels[$role] ?? ucfirst($role)) ?>
                                 </span>
                             </td>
-                            <td><?= e((string) ($account['groupe'] ?: '—')) ?></td>
-                            <td>
+                            <td data-label="Groupe"><?= e((string) ($account['groupe'] ?: '—')) ?></td>
+                            <td data-label="Statut">
                                 <span class="badge <?= e(statut_badge($statut)) ?>">
                                     <?= e(statut_label($statut)) ?>
                                 </span>
                             </td>
-                            <td>
+                            <td data-label="Activation">
                                 <span class="badge <?= $actif ? 'badge--success' : 'badge--neutral' ?>">
                                     <?= $actif ? 'Actif' : 'Inactif' ?>
                                 </span>
                             </td>
-                            <td class="table__actions">
+                            <td class="table__actions" data-label="Actions">
                                 <a class="btn btn--ghost btn--sm btn--icon"
                                     href="<?= e(url('/utilisateur?id=' . $id)) ?>"
                                     aria-label="Voir <?= e($nomComplet) ?>">
@@ -212,7 +219,7 @@ ob_start();
                                         <?php if ($actif): ?>data-confirm="Désactiver le compte de <?= e($nomComplet) ?> ?"<?php endif; ?>>
                                         <input type="hidden" name="_token" value="<?= e($csrf) ?>">
                                         <input type="hidden" name="id" value="<?= $id ?>">
-                                        <button class="btn btn--ghost btn--sm btn--icon" type="submit"
+                                        <button class="btn btn--danger-outline btn--sm btn--icon" type="submit"
                                             aria-label="<?= $actif ? 'Désactiver' : 'Activer' ?> <?= e($nomComplet) ?>">
                                             <?= icon($actif ? 'x' : 'check') ?>
                                         </button>
@@ -224,7 +231,7 @@ ob_start();
                                         data-confirm="Supprimer le compte de <?= e($nomComplet) ?> ?">
                                         <input type="hidden" name="_token" value="<?= e($csrf) ?>">
                                         <input type="hidden" name="id" value="<?= $id ?>">
-                                        <button class="btn btn--ghost btn--sm btn--icon" type="submit"
+                                        <button class="btn btn--danger-outline btn--sm btn--icon" type="submit"
                                             aria-label="Supprimer <?= e($nomComplet) ?>">
                                             <?= icon('trash') ?>
                                         </button>
@@ -235,8 +242,9 @@ ob_start();
                     <?php endforeach; ?>
                 </tbody>
             </table>
+          </div>
         </div>
-    </div>
+    </section>
 
     <?php partial('pagination', [
         'page' => $page,

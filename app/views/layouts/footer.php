@@ -17,9 +17,9 @@ $footerMinimal = $footerMinimal ?? false;
 
     <?php if (!$footerMinimal): ?>
       <nav class="footer__links" aria-label="Liens de pied de page">
-        <a href="#">Aide</a>
-        <a href="#">Confidentialité</a>
-        <a href="#">Accessibilité</a>
+        <span class="footer__unavailable" title="Cette page n’est pas encore disponible">Aide</span>
+        <span class="footer__unavailable" title="Cette page n’est pas encore disponible">Confidentialité</span>
+        <span class="footer__unavailable" title="Cette page n’est pas encore disponible">Accessibilité</span>
         <a class="to-top" href="#top" data-to-top><?= icon('arrow-up') ?> Retour en haut</a>
       </nav>
     <?php endif; ?>

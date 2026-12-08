@@ -6,6 +6,7 @@
  * - $messages : liste de ['type' => string, 'label' => ?string, 'message' => string]
  */
 $messages = $messages ?? [];
+$asToast = (bool) ($asToast ?? false);
 
 if (!is_array($messages) || $messages === []) {
     return;
@@ -18,7 +19,7 @@ $types = [
     'info' => ['icon' => 'info', 'label' => 'Information', 'role' => 'status'],
 ];
 ?>
-<div class="flash-stack" aria-live="polite">
+<div class="flash-stack<?= $asToast ? ' flash-stack--toast' : '' ?>" aria-live="polite">
   <?php foreach ($messages as $message): ?>
     <?php
     $type = (string) ($message['type'] ?? 'info');

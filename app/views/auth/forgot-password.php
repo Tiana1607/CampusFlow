@@ -41,7 +41,7 @@ ob_start();
       </div>
     <?php endif; ?>
 
-    <p class="muted" style="margin-top: 0">
+    <p class="muted form-intro">
       Saisissez votre adresse et le nouveau mot de passe souhaité. Un administrateur
       devra valider la demande avant que le changement ne prenne effet.
     </p>

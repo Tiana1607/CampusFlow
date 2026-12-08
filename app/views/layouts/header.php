@@ -21,30 +21,50 @@ if ($csrf === '') {
 
 $notificationCount = (int) ($notificationCount ?? 0);
 $recentNotifications = is_array($recentNotifications ?? null) ? $recentNotifications : [];
+
+$searchTarget = null;
+if (($activeNav ?? '') === 'annonces' && $role === 'etudiant') {
+  $searchTarget = ['action' => '/annonces', 'name' => 'recherche', 'label' => 'Rechercher une annonce…'];
+} elseif (
+  ($activeNav ?? '') === 'evenements'
+  && isset($evenements)
+  && ($mode ?? 'liste') === 'liste'
+  && empty($corbeille)
+) {
+  $searchTarget = ['action' => '/evenements', 'name' => 'recherche', 'label' => 'Rechercher un événement…'];
+} elseif (($activeNav ?? '') === 'salles' && isset($salles)) {
+  $searchTarget = ['action' => '/salles', 'name' => 'q', 'label' => 'Rechercher une salle…'];
+} elseif (
+  ($activeNav ?? '') === 'emploi-du-temps'
+  && ($mode ?? '') === 'gestion'
+  && empty($corbeille)
+) {
+  $searchTarget = ['action' => '/emploi-du-temps', 'name' => 'q', 'label' => 'Rechercher un cours…'];
+} elseif (($activeNav ?? '') === 'utilisateurs' && isset($users)) {
+  $searchTarget = ['action' => '/utilisateurs', 'name' => 'q', 'label' => 'Rechercher un utilisateur…'];
+} elseif (($activeNav ?? '') === 'demandes-compte' && isset($demandes)) {
+  $searchTarget = ['action' => '/demandes-compte', 'name' => 'q', 'label' => 'Rechercher une demande…'];
+}
 ?>
-<header class="topbar">
+<header class="topbar<?= $searchTarget === null ? ' topbar--no-search' : '' ?>">
   <button class="iconbtn topbar__burger" type="button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false"
     aria-label="Ouvrir le menu">
     <?= icon('menu') ?>
   </button>
 
-  <a class="brand topbar__brand" href="<?= e(url('/')) ?>" aria-label="CampusFlow, retour au tableau de bord">
-    <span class="brand__mark" aria-hidden="true"><img src="<?= e(asset('img/logo.png')) ?>" alt=""></span>
-    <span class="brand__text"><span class="brand__name">CampusFlow</span><span
-        class="brand__sub">Université</span></span>
-  </a>
-
-  <div class="topbar__search">
-    <div class="search" role="search">
-      <?= icon('search') ?>
-      <input type="search" placeholder="Rechercher un cours, une annonce…" aria-label="Rechercher sur CampusFlow">
-      <kbd>⌘K</kbd>
-    </div>
-  </div>
+  <?php if ($searchTarget !== null): ?>
+    <form class="topbar__search" method="get" action="<?= e(url($searchTarget['action'])) ?>" role="search">
+      <label class="search">
+        <?= icon('search') ?>
+        <span class="sr-only"><?= e($searchTarget['label']) ?></span>
+        <input type="search" name="<?= e($searchTarget['name']) ?>" placeholder="<?= e($searchTarget['label']) ?>"
+          aria-label="<?= e($searchTarget['label']) ?>">
+        <kbd>⌘K</kbd>
+      </label>
+    </form>
+  <?php endif; ?>
 
   <div class="topbar__right">
-    <a class="iconbtn topbar__help" href="#" aria-label="Aide et support"><?= icon('help') ?></a>
-
     <div class="dropdown-wrap" data-dropdown>
       <button class="iconbtn iconbtn--outline" type="button" data-dropdown-toggle aria-haspopup="true"
         aria-expanded="false"

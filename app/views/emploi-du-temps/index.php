@@ -75,7 +75,7 @@ ob_start();
         </div>
     </form>
 
-    <div style="height: 16px"></div>
+    <div class="section-space" aria-hidden="true"></div>
 <?php else: ?>
     <form class="toolbar" method="get" action="<?= e(url('/emploi-du-temps')) ?>">
         <input class="form-input toolbar__search" type="search" name="q"
@@ -118,7 +118,7 @@ ob_start();
         </div>
     </form>
 
-    <div style="height: 16px"></div>
+    <div class="section-space" aria-hidden="true"></div>
 <?php endif; ?>
 
 <?php if ($cours === []): ?>
@@ -133,8 +133,15 @@ ob_start();
             : null,
     ]); ?>
 <?php else: ?>
-    <div class="card">
-        <div class="table-wrap">
+    <section class="card" aria-labelledby="cours-list-title">
+        <div class="card__head">
+            <div>
+                <h2 class="card__title" id="cours-list-title"><?= $corbeille ? 'Cours supprimés' : 'Cours planifiés' ?></h2>
+                <p class="card__sub"><?= $total ?> cours<?= $total > 1 ? 's' : '' ?></p>
+            </div>
+        </div>
+        <div class="card__body">
+          <div class="table-wrap" role="region" aria-label="Liste des cours" tabindex="0">
             <table class="table">
                 <thead>
                     <tr>
@@ -154,24 +161,24 @@ ob_start();
                         $timestamp = strtotime((string) $item['date']);
                         ?>
                         <tr>
-                            <td>
+                            <td data-label="Date">
                                 <span class="table__title">
                                     <?= $timestamp !== false ? e(date_fr($timestamp)) : e((string) $item['date']) ?>
                                 </span>
                             </td>
-                            <td>
+                            <td data-label="Horaire">
                                 <?= e((string) $item['heure_debut']) ?> – <?= e((string) $item['heure_fin']) ?>
                             </td>
-                            <td>
+                            <td data-label="Cours">
                                 <span class="table__title"><?= e((string) $item['intitule']) ?></span>
                                 <?php if (!empty($item['infos'])): ?>
                                     <span class="table__sub"><?= e(excerpt((string) $item['infos'], 70)) ?></span>
                                 <?php endif; ?>
                             </td>
-                            <td>
+                            <td data-label="Groupe">
                                 <span class="badge badge--info"><?= e((string) $item['groupe']) ?></span>
                             </td>
-                            <td>
+                            <td data-label="Salle">
                                 <?php if (!empty($item['salle_nom'])): ?>
                                     <?= e((string) $item['salle_nom']) ?>
                                     <?php if (!empty($item['salle_batiment'])): ?>
@@ -181,7 +188,7 @@ ob_start();
                                     <span class="muted">—</span>
                                 <?php endif; ?>
                             </td>
-                            <td class="table__actions">
+                            <td class="table__actions" data-label="Actions">
                                 <a class="btn btn--ghost btn--sm btn--icon" href="<?= e(url('/cours?id=' . $id)) ?>"
                                     aria-label="Voir le cours <?= e((string) $item['intitule']) ?>">
                                     <?= icon('eye') ?>
@@ -197,7 +204,7 @@ ob_start();
                                         data-confirm="Supprimer le cours « <?= e((string) $item['intitule']) ?> » ?">
                                         <input type="hidden" name="_token" value="<?= e($csrf) ?>">
                                         <input type="hidden" name="id" value="<?= $id ?>">
-                                        <button class="btn btn--ghost btn--sm btn--icon" type="submit"
+                                        <button class="btn btn--danger-outline btn--sm btn--icon" type="submit"
                                             aria-label="Supprimer le cours <?= e((string) $item['intitule']) ?>">
                                             <?= icon('trash') ?>
                                         </button>
@@ -220,8 +227,9 @@ ob_start();
                     <?php endforeach; ?>
                 </tbody>
             </table>
+          </div>
         </div>
-    </div>
+    </section>
 
     <?php if ($mode === 'gestion'): ?>
         <?php partial('pagination', [

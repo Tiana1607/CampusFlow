@@ -54,7 +54,7 @@ ob_start();
             $inscritLe = strtotime((string) $account['created_at']);
             ?>
             <section class="card card--pad">
-                <div class="page-head" style="margin-bottom: 16px">
+                <div class="page-head page-head--compact">
                     <div class="page-head__titles">
                         <h2 class="card__title"><?= e($nomComplet) ?></h2>
                         <p class="muted">
@@ -116,7 +116,7 @@ ob_start();
                         </div>
 
                         <div class="profile-form__actions">
-                            <button class="btn btn--danger" type="submit">
+                            <button class="btn btn--danger-outline" type="submit">
                                 <?= icon('x') ?> Refuser la demande
                             </button>
                         </div>

@@ -72,16 +72,16 @@ ob_start();
             <p class="stat__value"><?= (int) ($stat['value'] ?? 0) ?></p>
             <p class="stat__label"><?= e((string) ($stat['label'] ?? '')) ?></p>
             <?php if (!empty($stat['hint'])): ?>
-                <p class="muted" style="margin-top: 4px; font-size: 11px"><?= e((string) $stat['hint']) ?></p>
+                <p class="muted stat__hint"><?= e((string) $stat['hint']) ?></p>
             <?php endif; ?>
             <?php if (!empty($stat['calcul'])): ?>
-                <p class="muted" style="margin-top: 2px; font-size: 10px">Calculé le <?= e((string) $stat['calcul']) ?></p>
+                <p class="muted stat__calculated">Calculé le <?= e((string) $stat['calcul']) ?></p>
             <?php endif; ?>
         </article>
     <?php endforeach; ?>
 </section>
 
-<div style="height: 18px"></div>
+<div class="section-space" aria-hidden="true"></div>
 
 <div class="grid grid--main">
     <section class="card">
@@ -127,7 +127,7 @@ ob_start();
     </section>
 </div>
 
-<div style="height: 18px"></div>
+<div class="section-space" aria-hidden="true"></div>
 
 <div class="grid grid--2">
     <section class="card">
@@ -203,7 +203,7 @@ ob_start();
     </section>
 </div>
 
-<div style="height: 18px"></div>
+<div class="section-space" aria-hidden="true"></div>
 
 <div class="grid grid--2">
     <section class="card">
@@ -267,7 +267,7 @@ ob_start();
     </section>
 </div>
 
-<div style="height: 18px"></div>
+<div class="section-space" aria-hidden="true"></div>
 
 <div class="grid grid--main">
     <section class="card">

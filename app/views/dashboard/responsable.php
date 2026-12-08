@@ -43,13 +43,13 @@ ob_start();
             <p class="stat__value"><?= (int) ($stat['value'] ?? 0) ?></p>
             <p class="stat__label"><?= e((string) ($stat['label'] ?? '')) ?></p>
             <?php if (!empty($stat['hint'])): ?>
-                <p class="muted" style="margin-top: 4px; font-size: 11px"><?= e((string) $stat['hint']) ?></p>
+                <p class="muted stat__hint"><?= e((string) $stat['hint']) ?></p>
             <?php endif; ?>
         </article>
     <?php endforeach; ?>
 </section>
 
-<div style="height: 18px"></div>
+<div class="section-space" aria-hidden="true"></div>
 
 <div class="grid grid--main">
     <div class="stack">
@@ -189,7 +189,7 @@ ob_start();
 
         <section class="card card--pad">
             <p class="card__title">Raccourcis</p>
-            <div class="hero__actions" style="margin-top: 14px">
+            <div class="hero__actions">
                 <?php if ($peutGererPlanning): ?>
                     <a class="btn btn--soft btn--sm" href="<?= e(url('/cours-creer')) ?>">
                         <?= icon('plus') ?> Nouveau cours

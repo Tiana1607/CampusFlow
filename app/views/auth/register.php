@@ -12,7 +12,7 @@ ob_start();
 <section class="auth-card auth-card--wide" aria-labelledby="register-title">
   <h1 class="auth-card__title" id="register-title">Créer un compte CampusFlow</h1>
 
-  <p class="muted" style="margin-top: 0">
+  <p class="muted form-intro">
     Après l’inscription, un administrateur validera votre compte et lui attribuera
     un rôle. Vous pourrez vous connecter une fois la validation effectuée.
   </p>

@@ -45,8 +45,15 @@ ob_start();
         'action' => ['label' => 'Retour aux utilisateurs', 'href' => url('/utilisateurs'), 'icon' => 'users'],
     ]); ?>
 <?php else: ?>
-    <div class="card">
-        <div class="table-wrap">
+    <section class="card" aria-labelledby="users-trash-title">
+        <div class="card__head">
+            <div>
+                <h2 class="card__title" id="users-trash-title">Comptes supprimés</h2>
+                <p class="card__sub"><?= count($users) ?> compte<?= count($users) > 1 ? 's' : '' ?></p>
+            </div>
+        </div>
+        <div class="card__body">
+          <div class="table-wrap" role="region" aria-label="Corbeille des utilisateurs" tabindex="0">
             <table class="table">
                 <thead>
                     <tr>
@@ -64,19 +71,19 @@ ob_start();
                         $supprimeLe = strtotime((string) $account['deleted_at']);
                         ?>
                         <tr>
-                            <td><span class="table__title">
+                            <td data-label="Nom"><span class="table__title">
                                     <?= e($nomComplet) ?>
                                 </span></td>
-                            <td>
+                            <td data-label="E-mail">
                                 <?= e((string) $account['email']) ?>
                             </td>
-                            <td>
+                            <td data-label="Rôle">
                                 <?= e($roleLabels[$account['role']] ?? ucfirst((string) $account['role'])) ?>
                             </td>
-                            <td>
+                            <td data-label="Supprimé le">
                                 <?= $supprimeLe !== false ? e(date_fr($supprimeLe)) : '—' ?>
                             </td>
-                            <td class="table__actions">
+                            <td class="table__actions" data-label="Actions">
                                 <form method="post" action="<?= e(url('/utilisateur-restaurer')) ?>"
                                     data-confirm="Restaurer le compte de <?= e($nomComplet) ?> ?">
                                     <input type="hidden" name="_token" value="<?= e($csrf) ?>">
@@ -90,8 +97,9 @@ ob_start();
                     <?php endforeach; ?>
                 </tbody>
             </table>
+          </div>
         </div>
-    </div>
+    </section>
 <?php endif; ?>
 <?php
 $content = ob_get_clean();

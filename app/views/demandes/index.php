@@ -70,7 +70,7 @@ ob_start();
     </div>
 </form>
 
-<div style="height: 16px"></div>
+<div class="section-space" aria-hidden="true"></div>
 
 <?php if ($demandes === []): ?>
     <?php partial('empty_state', [
@@ -93,7 +93,7 @@ ob_start();
             $creeLe = strtotime((string) $demande['created_at']);
             ?>
             <section class="card card--pad">
-                <div class="page-head" style="margin-bottom: 16px">
+                <div class="page-head page-head--compact">
                     <div class="page-head__titles">
                         <h2 class="card__title"><?= e($nomComplet) ?></h2>
                         <p class="muted">
@@ -119,7 +119,7 @@ ob_start();
                     </p>
                 <?php endif; ?>
 
-                <div class="grid grid--2" style="margin-top: 16px">
+                <div class="grid grid--2 section-gap">
                     <form method="post" action="<?= e(url('/demande-compte-accepter')) ?>"
                         data-confirm="Accepter la demande de <?= e($nomComplet) ?> ?">
                         <input type="hidden" name="_token" value="<?= e($csrf) ?>">
@@ -141,7 +141,7 @@ ob_start();
                         </div>
 
                         <div class="profile-form__actions">
-                            <button class="btn btn--danger" type="submit">
+                            <button class="btn btn--danger-outline" type="submit">
                                 <?= icon('x') ?> Refuser
                             </button>
                         </div>

@@ -46,7 +46,7 @@ ob_start();
         <input type="hidden" name="_token" value="<?= e($csrf) ?>">
 
         <p class="card__title">Établissement</p>
-        <div class="form-grid" style="margin-top: 12px">
+        <div class="form-grid section-gap--small">
             <div class="form-field form-field--full">
                 <label class="form-label" for="nom_etablissement">Nom de l’établissement</label>
                 <input class="form-input" type="text" id="nom_etablissement" name="nom_etablissement"
@@ -58,32 +58,32 @@ ob_start();
             </div>
         </div>
 
-        <hr class="divider" style="margin: 22px 0">
+        <hr class="divider divider--section">
 
         <p class="card__title">Listes et pagination</p>
-        <div class="form-grid" style="margin-top: 12px">
+        <div class="form-grid section-gap--small">
             <div class="form-field">
                 <label class="form-label" for="taille_page">Éléments par page</label>
                 <input class="form-input" type="number" id="taille_page" name="taille_page"
                     value="<?= e((string) $values['taille_page']) ?>" min="5" max="50" required
                     <?= isset($errors['taille_page']) ? 'aria-invalid="true"' : '' ?>>
-                <p class="muted" style="margin-top: 4px; font-size: 11px">Entre 5 et 50 éléments.</p>
+                <p class="muted form-hint">Entre 5 et 50 éléments.</p>
                 <?php if (isset($errors['taille_page'])): ?>
                     <p class="form-error" role="alert"><?= e($errors['taille_page']) ?></p>
                 <?php endif; ?>
             </div>
         </div>
 
-        <hr class="divider" style="margin: 22px 0">
+        <hr class="divider divider--section">
 
         <p class="card__title">Sécurité des connexions</p>
-        <div class="form-grid" style="margin-top: 12px">
+        <div class="form-grid section-gap--small">
             <div class="form-field">
                 <label class="form-label" for="tentatives_max">Tentatives autorisées</label>
                 <input class="form-input" type="number" id="tentatives_max" name="tentatives_max"
                     value="<?= e((string) $values['tentatives_max']) ?>" min="3" max="20" required
                     <?= isset($errors['tentatives_max']) ? 'aria-invalid="true"' : '' ?>>
-                <p class="muted" style="margin-top: 4px; font-size: 11px">Entre 3 et 20 tentatives.</p>
+                <p class="muted form-hint">Entre 3 et 20 tentatives.</p>
                 <?php if (isset($errors['tentatives_max'])): ?>
                     <p class="form-error" role="alert"><?= e($errors['tentatives_max']) ?></p>
                 <?php endif; ?>
@@ -94,7 +94,7 @@ ob_start();
                 <input class="form-input" type="number" id="duree_blocage_min" name="duree_blocage_min"
                     value="<?= e((string) $values['duree_blocage_min']) ?>" min="1" max="120" required
                     <?= isset($errors['duree_blocage_min']) ? 'aria-invalid="true"' : '' ?>>
-                <p class="muted" style="margin-top: 4px; font-size: 11px">Entre 1 et 120 minutes.</p>
+                <p class="muted form-hint">Entre 1 et 120 minutes.</p>
                 <?php if (isset($errors['duree_blocage_min'])): ?>
                     <p class="form-error" role="alert"><?= e($errors['duree_blocage_min']) ?></p>
                 <?php endif; ?>

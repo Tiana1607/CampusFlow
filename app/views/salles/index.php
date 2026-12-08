@@ -83,7 +83,7 @@ ob_start();
     </div>
 </div>
 
-<form class="toolbar" method="get" action="<?= e(url('/salles')) ?>">
+<form class="toolbar" method="get" action="<?= e(url('/salles')) ?>" role="search">
     <input class="form-input toolbar__search" type="search" name="q" value="<?= e((string) $filters['q']) ?>"
         placeholder="Rechercher une salle…" aria-label="Rechercher une salle">
 
@@ -116,7 +116,7 @@ ob_start();
     </div>
 </form>
 
-<div style="height: 16px"></div>
+<div class="section-space" aria-hidden="true"></div>
 
 <?php if ($salles === []): ?>
     <?php partial('empty_state', [
@@ -134,8 +134,15 @@ ob_start();
             : null,
     ]); ?>
 <?php else: ?>
-    <div class="card">
-        <div class="table-wrap">
+    <section class="card" aria-labelledby="salles-list-title">
+        <div class="card__head">
+            <div>
+                <h2 class="card__title" id="salles-list-title">Liste des salles</h2>
+                <p class="card__sub"><?= $total ?> salle<?= $total > 1 ? 's' : '' ?></p>
+            </div>
+        </div>
+        <div class="card__body">
+          <div class="table-wrap" role="region" aria-label="Liste des salles" tabindex="0">
             <table class="table">
                 <thead>
                     <tr>
@@ -162,23 +169,23 @@ ob_start();
                         $label = $statutLabels[$statut] ?? ucfirst($statut);
                         ?>
                         <tr>
-                            <td>
+                            <td data-label="Salle">
                                 <span class="table__title">
                                     <?= e((string) $salle['nom']) ?>
                                 </span>
                             </td>
-                            <td>
+                            <td data-label="Bâtiment">
                                 <?= e((string) $salle['batiment']) ?>
                             </td>
-                            <td>
+                            <td data-label="Capacité">
                                 <?= (int) $salle['capacite'] ?> places
                             </td>
-                            <td>
+                            <td data-label="Statut">
                                 <span class="badge <?= e($badge) ?>">
                                     <?= e($label) ?>
                                 </span>
                             </td>
-                            <td class="table__actions">
+                            <td class="table__actions" data-label="Actions">
                                 <a class="btn btn--ghost btn--sm btn--icon"
                                     href="<?= e(url('/salle?id=' . (int) $salle['id'])) ?>"
                                     aria-label="Voir <?= e((string) $salle['nom']) ?>">
@@ -196,7 +203,7 @@ ob_start();
                                         data-confirm="Supprimer la salle <?= e((string) $salle['nom']) ?> ?">
                                         <input type="hidden" name="_token" value="<?= e($csrf) ?>">
                                         <input type="hidden" name="id" value="<?= (int) $salle['id'] ?>">
-                                        <button class="btn btn--ghost btn--sm btn--icon" type="submit"
+                                        <button class="btn btn--danger-outline btn--sm btn--icon" type="submit"
                                             aria-label="Supprimer <?= e((string) $salle['nom']) ?>">
                                             <?= icon('trash') ?>
                                         </button>
@@ -207,8 +214,9 @@ ob_start();
                     <?php endforeach; ?>
                 </tbody>
             </table>
+          </div>
         </div>
-    </div>
+    </section>
 
     <?php partial('pagination', [
         'page' => $page,

@@ -130,8 +130,11 @@ ob_start();
                 <a class="btn btn--secondary btn--sm" href="<?= e(url('/gestion-annonces/' . $id . '/modifier')) ?>">
                   <?= icon('edit') ?> Modifier
                 </a>
-                <button class="btn btn--danger btn--sm" type="button" data-modal-open
-                    data-confirm-action="<?= e(url('/gestion-annonces/' . $id . '/supprimer')) ?>">
+                <button class="btn btn--danger-outline btn--sm" type="button" data-modal-open
+                    data-confirm-action="<?= e(url('/gestion-annonces/' . $id . '/supprimer')) ?>"
+                    data-confirm-title="Déplacer cette annonce dans la corbeille ?"
+                    data-confirm-text="L’annonce sera masquée aux étudiants. Vous pourrez la restaurer depuis la corbeille."
+                    data-confirm-label="Déplacer dans la corbeille">
                   <?= icon('trash') ?> Supprimer
                 </button>
               </div>
@@ -141,16 +144,6 @@ ob_start();
       </div>
     </div>
   </section>
-<?php endif; ?>
-<?php if ($modeGestion): ?>
-  <?php partial('confirm_modal', [
-      'id' => 'confirmModal',
-      'title' => 'Déplacer cette annonce dans la corbeille ?',
-      'text' => 'L’annonce sera masquée aux étudiants. Vous pourrez la restaurer depuis la corbeille.',
-      'confirmLabel' => 'Déplacer dans la corbeille',
-      'action' => '#',
-      'csrf' => $csrf,
-  ]); ?>
 <?php endif; ?>
 <?php
 $content = ob_get_clean();

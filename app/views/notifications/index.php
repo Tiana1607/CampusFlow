@@ -113,7 +113,7 @@ ob_start();
                                 <?php endif; ?>
                             </p>
 
-                            <div class="feed__actions" style="margin-top: 8px">
+                            <div class="feed__actions">
                                 <?php if ($aUnLien): ?>
                                     <form method="post" action="<?= e(url('/notification-lire')) ?>">
                                         <input type="hidden" name="_token" value="<?= e($csrf) ?>">

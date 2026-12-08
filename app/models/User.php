@@ -31,7 +31,7 @@ class User
     public function findById(int $id): ?array
     {
         $statement = $this->db->prepare(
-            'SELECT id, nom, prenom, email, role, langue, notifications_actives, email_verifie
+            'SELECT id, nom, prenom, email, role, langue, notifications_actives, email_verifie, peut_gerer_planning
              FROM users
              WHERE id = ? AND actif = 1 AND deleted_at IS NULL
              LIMIT 1'

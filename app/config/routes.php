@@ -8,6 +8,7 @@ use app\controllers\MailboxController;
 use app\controllers\PasswordResetController;
 use app\middlewares\SecurityHeadersMiddleware;
 use app\controllers\ProfileController;
+use app\controllers\SalleController;
 use flight\net\Router;
 
 $app->map('notFound', function () use ($app): void {
@@ -47,6 +48,12 @@ $router->group('', function (Router $router) {
 	$router->get('/profil', [ProfileController::class, 'show']);
 	$router->post('/profil', [ProfileController::class, 'update']);
 	$router->post('/profil-mot-de-passe', [ProfileController::class, 'updatePassword']);
-
+	$router->get('/salles', [SalleController::class, 'index']);
+	$router->get('/salle', [SalleController::class, 'show']);
+	$router->get('/salle-creer', [SalleController::class, 'create']);
+	$router->post('/salle-creer', [SalleController::class, 'store']);
+	$router->get('/salle-modifier', [SalleController::class, 'edit']);
+	$router->post('/salle-modifier', [SalleController::class, 'update']);
+	$router->post('/salle-supprimer', [SalleController::class, 'delete']);
 
 }, [SecurityHeadersMiddleware::class]);

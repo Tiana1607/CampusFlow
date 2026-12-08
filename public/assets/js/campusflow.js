@@ -14,7 +14,9 @@
   var closers = document.querySelectorAll("[data-sidebar-close]");
 
   function setToggles(value) {
-    toggles.forEach(function (t) { t.setAttribute("aria-expanded", value); });
+    toggles.forEach(function (t) {
+      t.setAttribute("aria-expanded", value);
+    });
   }
 
   function openSidebar() {
@@ -42,7 +44,9 @@
       else openSidebar();
     });
   });
-  closers.forEach(function (btn) { btn.addEventListener("click", closeSidebar); });
+  closers.forEach(function (btn) {
+    btn.addEventListener("click", closeSidebar);
+  });
 
   if (sidebar) {
     sidebar.querySelectorAll("a").forEach(function (link) {
@@ -53,7 +57,8 @@
   }
 
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && body.classList.contains("sidebar-open")) closeSidebar();
+    if (e.key === "Escape" && body.classList.contains("sidebar-open"))
+      closeSidebar();
   });
 
   isDesktop.addEventListener("change", function (e) {
@@ -68,19 +73,28 @@
     body.classList.toggle("sidebar-collapsed", collapsed);
     collapseBtns.forEach(function (btn) {
       btn.setAttribute("aria-pressed", collapsed ? "true" : "false");
-      btn.setAttribute("aria-label", collapsed ? "Déployer le menu" : "Réduire le menu");
+      btn.setAttribute(
+        "aria-label",
+        collapsed ? "Déployer le menu" : "Réduire le menu",
+      );
     });
   }
 
   var stored = null;
-  try { stored = window.localStorage.getItem(COLLAPSE_KEY); } catch (err) { stored = null; }
+  try {
+    stored = window.localStorage.getItem(COLLAPSE_KEY);
+  } catch (err) {
+    stored = null;
+  }
   if (stored === "true" && isDesktop.matches) applyCollapse(true);
 
   collapseBtns.forEach(function (btn) {
     btn.addEventListener("click", function () {
       var collapsed = !body.classList.contains("sidebar-collapsed");
       applyCollapse(collapsed);
-      try { window.localStorage.setItem(COLLAPSE_KEY, collapsed ? "true" : "false"); } catch (err) {}
+      try {
+        window.localStorage.setItem(COLLAPSE_KEY, collapsed ? "true" : "false");
+      } catch (err) {}
     });
   });
 
@@ -88,7 +102,11 @@
   isDesktop.addEventListener("change", function (e) {
     if (!e.matches) return;
     var value = null;
-    try { value = window.localStorage.getItem(COLLAPSE_KEY); } catch (err) { value = null; }
+    try {
+      value = window.localStorage.getItem(COLLAPSE_KEY);
+    } catch (err) {
+      value = null;
+    }
     applyCollapse(value === "true");
   });
 
@@ -116,10 +134,14 @@
       trigger.setAttribute("aria-expanded", wasOpen ? "false" : "true");
     });
 
-    menu.addEventListener("click", function (e) { e.stopPropagation(); });
+    menu.addEventListener("click", function (e) {
+      e.stopPropagation();
+    });
   });
 
-  document.addEventListener("click", function () { closeAllDropdowns(); });
+  document.addEventListener("click", function () {
+    closeAllDropdowns();
+  });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") closeAllDropdowns();
   });
@@ -130,7 +152,9 @@
     flash.style.transition = "opacity .2s ease, transform .2s ease";
     flash.style.opacity = "0";
     flash.style.transform = "translateY(-5px)";
-    window.setTimeout(function () { flash.remove(); }, 200);
+    window.setTimeout(function () {
+      flash.remove();
+    }, 200);
   }
 
   document.querySelectorAll("[data-dismiss]").forEach(function (btn) {
@@ -147,7 +171,9 @@
       if (!document.body.contains(flash)) return;
       flash.style.transition = "opacity .3s ease";
       flash.style.opacity = "0";
-      window.setTimeout(function () { flash.remove(); }, 300);
+      window.setTimeout(function () {
+        flash.remove();
+      }, 300);
     }, delay);
   });
 
@@ -159,7 +185,9 @@
     function openModal() {
       lastFocus = document.activeElement;
       modal.hidden = false;
-      var focusable = modal.querySelector("button, [href], input, select, textarea");
+      var focusable = modal.querySelector(
+        "button, [href], input, select, textarea",
+      );
       if (focusable) focusable.focus();
     }
 
@@ -185,7 +213,9 @@
         return;
       }
       if (e.key === "Tab") {
-        var items = modal.querySelectorAll("button, [href], input, select, textarea");
+        var items = modal.querySelectorAll(
+          "button, [href], input, select, textarea",
+        );
         if (!items.length) return;
         var first = items[0];
         var last = items[items.length - 1];
@@ -227,7 +257,20 @@
         button.dataset.originalLabel = button.textContent;
         button.textContent = button.getAttribute("data-loading");
         button.setAttribute("aria-disabled", "true");
-        window.setTimeout(function () { button.disabled = true; }, 0);
+        window.setTimeout(function () {
+          button.disabled = true;
+        }, 0);
+      }
+    });
+  });
+
+  document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+    form.addEventListener("submit", function (event) {
+      var message =
+        form.getAttribute("data-confirm") || "Confirmer cette action ?";
+
+      if (!window.confirm(message)) {
+        event.preventDefault();
       }
     });
   });

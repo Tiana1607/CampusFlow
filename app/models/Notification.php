@@ -12,21 +12,45 @@ class Notification
         $this->db = $db;
     }
 
-    public function notify(int $userId, string $message, ?string $lien = null): void
+    public function notify(int $userId, string $message, ?string $lien = null, bool $requireActive = true): void
     {
-        $statement = $this->db->prepare(
-            'INSERT INTO notifications (user_id, message, lien)
-             SELECT id, :message, :lien
-             FROM users
-             WHERE id = :user_id
-               AND actif = 1
-               AND deleted_at IS NULL
-               AND notifications_actives = 1'
-        );
+        $sql = 'INSERT INTO notifications (user_id, message, lien)
+                SELECT id, :message, :lien
+                FROM users
+                WHERE id = :user_id
+                  AND deleted_at IS NULL
+                  AND notifications_actives = 1';
+
+        if ($requireActive) {
+            $sql .= ' AND actif = 1';
+        }
+
+        $statement = $this->db->prepare($sql);
         $statement->bindValue(':user_id', $userId, PDO::PARAM_INT);
         $statement->bindValue(':message', $message, PDO::PARAM_STR);
         $statement->bindValue(':lien', $lien, $lien === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $statement->execute();
+    }
+
+    public function notifyAdmins(string $message, ?string $lien = null): int
+    {
+        $statement = $this->db->prepare(
+            "SELECT id
+             FROM users
+             WHERE role = 'admin'
+               AND statut = 'approuve'
+               AND actif = 1
+               AND deleted_at IS NULL
+               AND notifications_actives = 1"
+        );
+        $statement->execute();
+        $userIds = $statement->fetchAll(PDO::FETCH_COLUMN);
+
+        foreach ($userIds as $userId) {
+            $this->notify((int) $userId, $message, $lien);
+        }
+
+        return count($userIds);
     }
 
     public function notifyStudents(string $message, ?string $lien = null): int

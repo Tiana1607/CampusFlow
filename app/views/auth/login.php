@@ -9,6 +9,7 @@
  * - $csrf    : jeton CSRF
  */
 $error = $error ?? null;
+$notice = $notice ?? null;
 $email = (string) ($email ?? '');
 $flashes = is_array($flashes ?? null) ? $flashes : [];
 $csrf = (string) ($csrf ?? '');
@@ -28,6 +29,16 @@ ob_start();
       <div class="flash__body">
         <p class="flash__label">Erreur</p>
         <p class="flash__msg"><?= e($error) ?></p>
+      </div>
+    </div>
+  <?php endif; ?>
+
+  <?php if ($notice !== null && $notice !== ''): ?>
+    <div class="flash flash--info flash--auth" role="status">
+      <span class="flash__icon" aria-hidden="true"><?= icon('info') ?></span>
+      <div class="flash__body">
+        <p class="flash__label">Information</p>
+        <p class="flash__msg"><?= e($notice) ?></p>
       </div>
     </div>
   <?php endif; ?>

@@ -65,7 +65,20 @@ if ($role === 'admin') {
     'title' => 'Administration',
     'items' => [
       ['key' => 'utilisateurs', 'label' => 'Utilisateurs', 'icon' => 'users', 'href' => url('/utilisateurs')],
-      ['key' => 'roles', 'label' => 'Rôles & permissions', 'icon' => 'shield', 'href' => '#'],
+      [
+        'key' => 'utilisateurs-en-attente',
+        'label' => 'Comptes en attente',
+        'icon' => 'clock',
+        'href' => url('/utilisateurs-en-attente'),
+        'badge' => ($pendingUsers ?? 0) > 0 ? (string) $pendingUsers : null,
+      ],
+      [
+        'key' => 'demandes-compte',
+        'label' => 'Demandes de compte',
+        'icon' => 'file',
+        'href' => url('/demandes-compte'),
+        'badge' => ($pendingDemandes ?? 0) > 0 ? (string) $pendingDemandes : null,
+      ],
       ['key' => 'salles', 'label' => 'Salles & bâtiments', 'icon' => 'building', 'href' => url('/salles')],
       ['key' => 'signalements', 'label' => 'Signalements', 'icon' => 'alert', 'href' => '#', 'badge' => '3'],
       ['key' => 'journal', 'label' => 'Journal d’activité', 'icon' => 'chart', 'href' => '#'],

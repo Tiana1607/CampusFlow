@@ -5,10 +5,13 @@ $total = (int) ($total ?? 0);
 $page = max(1, (int) ($page ?? 1));
 $pages = max(1, (int) ($pages ?? 1));
 $csrf = (string) ($csrf ?? '');
+$pendingCount = (int) ($pendingCount ?? 0);
+$demandesCount = (int) ($demandesCount ?? 0);
 
 $filters = array_merge([
     'q' => '',
     'role' => '',
+    'statut' => '',
     'etat' => '',
     'tri' => 'nom',
     'ordre' => 'asc',
@@ -26,11 +29,19 @@ $roleBadges = [
     'admin' => 'badge--warning',
 ];
 
-$hasFilters = $filters['q'] !== '' || $filters['role'] !== '' || $filters['etat'] !== '';
+$statutLabels = [
+    'en_attente' => 'En attente',
+    'approuve' => 'Approuvé',
+    'refuse' => 'Refusé',
+];
+
+$hasFilters = $filters['q'] !== '' || $filters['role'] !== ''
+    || $filters['statut'] !== '' || $filters['etat'] !== '';
 
 $query = array_filter([
     'q' => (string) $filters['q'],
     'role' => (string) $filters['role'],
+    'statut' => (string) $filters['statut'],
     'etat' => (string) $filters['etat'],
     'tri' => (string) $filters['tri'],
     'ordre' => (string) $filters['ordre'],
@@ -69,11 +80,20 @@ ob_start();
     </div>
 
     <div class="page-head__actions">
-        <a class="btn btn--secondary" href="<?= e(url('/utilisateurs-corbeille')) ?>">
-            <?= icon('trash') ?> Corbeille
+        <a class="btn btn--primary" href="<?= e(url('/utilisateurs-en-attente')) ?>">
+            <?= icon('clock') ?> Comptes en attente
+            <?php if ($pendingCount > 0): ?>
+                <span class="nav-badge"><?= $pendingCount ?></span>
+            <?php endif; ?>
         </a>
-        <a class="btn btn--primary" href="<?= e(url('/utilisateur-creer')) ?>">
-            <?= icon('plus') ?> Nouveau compte
+        <a class="btn btn--secondary" href="<?= e(url('/demandes-compte')) ?>">
+            <?= icon('file') ?> Demandes
+            <?php if ($demandesCount > 0): ?>
+                <span class="nav-badge"><?= $demandesCount ?></span>
+            <?php endif; ?>
+        </a>
+        <a class="btn btn--ghost" href="<?= e(url('/utilisateurs-corbeille')) ?>">
+            <?= icon('trash') ?> Corbeille
         </a>
     </div>
 </div>
@@ -88,6 +108,15 @@ ob_start();
             <option value="">Tous les rôles</option>
             <?php foreach ($roleLabels as $value => $label): ?>
                 <option value="<?= e($value) ?>" <?= $filters['role'] === $value ? 'selected' : '' ?>>
+                    <?= e($label) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+
+        <select class="form-select" name="statut" aria-label="Filtrer par statut">
+            <option value="">Tous les statuts</option>
+            <?php foreach ($statutLabels as $value => $label): ?>
+                <option value="<?= e($value) ?>" <?= $filters['statut'] === $value ? 'selected' : '' ?>>
                     <?= e($label) ?>
                 </option>
             <?php endforeach; ?>
@@ -117,10 +146,10 @@ ob_start();
         'title' => $hasFilters ? 'Aucun compte ne correspond' : 'Aucun compte pour le moment',
         'text' => $hasFilters
             ? 'Modifiez votre recherche ou réinitialisez les filtres.'
-            : 'Créez un premier compte pour commencer.',
+            : 'Les nouveaux comptes apparaîtront ici après leur inscription.',
         'action' => $hasFilters
             ? ['label' => 'Réinitialiser les filtres', 'href' => url('/utilisateurs'), 'icon' => 'filter']
-            : ['label' => 'Nouveau compte', 'href' => url('/utilisateur-creer'), 'icon' => 'plus'],
+            : ['label' => 'Voir les comptes en attente', 'href' => url('/utilisateurs-en-attente'), 'icon' => 'clock'],
     ]); ?>
 <?php else: ?>
     <div class="card">
@@ -132,8 +161,8 @@ ob_start();
                         <th><a href="<?= e($sortLink('email')) ?>">E-mail<?= $sortArrow('email') ?></a></th>
                         <th><a href="<?= e($sortLink('role')) ?>">Rôle<?= $sortArrow('role') ?></a></th>
                         <th>Groupe</th>
-                        <th>État</th>
-                        <th>Vérifié</th>
+                        <th><a href="<?= e($sortLink('statut')) ?>">Statut<?= $sortArrow('statut') ?></a></th>
+                        <th>Activation</th>
                         <th class="table__actions">Actions</th>
                     </tr>
                 </thead>
@@ -144,6 +173,7 @@ ob_start();
                         $isSelf = (int) ($user['id'] ?? 0) === $id;
                         $actif = (int) $account['actif'] === 1;
                         $role = (string) $account['role'];
+                        $statut = (string) $account['statut'];
                         $nomComplet = trim((string) $account['prenom'] . ' ' . (string) $account['nom']);
                         ?>
                         <tr>
@@ -161,13 +191,13 @@ ob_start();
                             </td>
                             <td><?= e((string) ($account['groupe'] ?: '—')) ?></td>
                             <td>
-                                <span class="badge <?= $actif ? 'badge--success' : 'badge--danger' ?>">
-                                    <?= $actif ? 'Actif' : 'Inactif' ?>
+                                <span class="badge <?= e(statut_badge($statut)) ?>">
+                                    <?= e(statut_label($statut)) ?>
                                 </span>
                             </td>
                             <td>
-                                <span class="badge <?= (int) $account['email_verifie'] === 1 ? 'badge--success' : 'badge--warning' ?>">
-                                    <?= (int) $account['email_verifie'] === 1 ? 'Vérifié' : 'En attente' ?>
+                                <span class="badge <?= $actif ? 'badge--success' : 'badge--neutral' ?>">
+                                    <?= $actif ? 'Actif' : 'Inactif' ?>
                                 </span>
                             </td>
                             <td class="table__actions">
@@ -177,13 +207,7 @@ ob_start();
                                     <?= icon('eye') ?>
                                 </a>
 
-                                <a class="btn btn--ghost btn--sm btn--icon"
-                                    href="<?= e(url('/utilisateur-modifier?id=' . $id)) ?>"
-                                    aria-label="Modifier <?= e($nomComplet) ?>">
-                                    <?= icon('edit') ?>
-                                </a>
-
-                                <?php if (!$isSelf): ?>
+                                <?php if (!$isSelf && $statut === 'approuve'): ?>
                                     <form method="post" action="<?= e(url('/utilisateur-statut')) ?>"
                                         <?php if ($actif): ?>data-confirm="Désactiver le compte de <?= e($nomComplet) ?> ?"<?php endif; ?>>
                                         <input type="hidden" name="_token" value="<?= e($csrf) ?>">
@@ -193,7 +217,9 @@ ob_start();
                                             <?= icon($actif ? 'x' : 'check') ?>
                                         </button>
                                     </form>
+                                <?php endif; ?>
 
+                                <?php if (!$isSelf): ?>
                                     <form method="post" action="<?= e(url('/utilisateur-supprimer')) ?>"
                                         data-confirm="Supprimer le compte de <?= e($nomComplet) ?> ?">
                                         <input type="hidden" name="_token" value="<?= e($csrf) ?>">

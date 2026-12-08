@@ -5,16 +5,19 @@ use PDO;
 
 class User
 {
-
     public const ROLES = ['etudiant', 'responsable', 'admin'];
+
+    public const STATUTS = ['en_attente', 'approuve', 'refuse'];
 
     private const ADMIN_SORTS = [
         'nom' => 'nom',
         'prenom' => 'prenom',
         'email' => 'email',
         'role' => 'role',
+        'statut' => 'statut',
         'created_at' => 'created_at',
     ];
+
     private PDO $db;
 
     public function __construct(PDO $db)
@@ -22,12 +25,16 @@ class User
         $this->db = $db;
     }
 
+    /**
+     * Recherche un compte pour la connexion, quel que soit son statut.
+     * Les comptes supprimés logiquement sont ignorés.
+     */
     public function findByEmail(string $email): ?array
     {
         $statement = $this->db->prepare(
-            'SELECT id, nom, prenom, email, mot_de_passe_hash, role
+            'SELECT id, nom, prenom, email, mot_de_passe_hash, role, actif, statut
              FROM users
-             WHERE email = ? AND actif = 1 AND deleted_at IS NULL
+             WHERE email = ? AND deleted_at IS NULL
              LIMIT 1'
         );
 
@@ -38,13 +45,20 @@ class User
         return $user === false ? null : $user;
     }
 
+    /**
+     * Utilisateur connecté : compte approuvé, actif et non supprimé.
+     */
     public function findById(int $id): ?array
     {
         $statement = $this->db->prepare(
-            'SELECT id, nom, prenom, email, role, langue, notifications_actives, email_verifie, peut_gerer_planning
+            "SELECT id, nom, prenom, email, role, groupe, langue, notifications_actives,
+                    statut, peut_gerer_planning
              FROM users
-             WHERE id = ? AND actif = 1 AND deleted_at IS NULL
-             LIMIT 1'
+             WHERE id = ?
+               AND actif = 1
+               AND statut = 'approuve'
+               AND deleted_at IS NULL
+             LIMIT 1"
         );
 
         $statement->execute([$id]);
@@ -76,11 +90,15 @@ class User
         return $statement->fetchColumn() !== false;
     }
 
-    public function create(string $nom, string $prenom, string $email, string $motDePasseHash): int
+    /**
+     * Inscription : compte en attente, inactif, rôle par défaut étudiant.
+     * L'administrateur attribue ensuite le rôle définitif.
+     */
+    public function createPending(string $nom, string $prenom, string $email, string $motDePasseHash): int
     {
         $statement = $this->db->prepare(
-            'INSERT INTO users (nom, prenom, email, mot_de_passe_hash)
-             VALUES (?, ?, ?, ?)'
+            "INSERT INTO users (nom, prenom, email, mot_de_passe_hash, role, actif, statut)
+             VALUES (?, ?, ?, ?, 'etudiant', 0, 'en_attente')"
         );
 
         $statement->execute([$nom, $prenom, $email, $motDePasseHash]);
@@ -88,15 +106,60 @@ class User
         return (int) $this->db->lastInsertId();
     }
 
-    public function updateProfile(int $id, string $nom, string $prenom, string $email, string $langue, int $notifications): void
+    public function approve(int $id, string $role, ?string $groupe, int $planning): void
     {
         $statement = $this->db->prepare(
-            'UPDATE users
-             SET nom = ?, prenom = ?, email = ?, langue = ?, notifications_actives = ?, updated_at = datetime(\'now\')
-             WHERE id = ?'
+            "UPDATE users
+             SET role = ?, groupe = ?, actif = 1, statut = 'approuve',
+                 peut_gerer_planning = ?, updated_at = datetime('now')
+             WHERE id = ? AND statut = 'en_attente' AND deleted_at IS NULL"
         );
 
-        $statement->execute([$nom, $prenom, $email, $langue, $notifications, $id]);
+        $statement->execute([$role, $groupe, $planning, $id]);
+    }
+
+    public function reject(int $id): void
+    {
+        $statement = $this->db->prepare(
+            "UPDATE users
+             SET actif = 0, statut = 'refuse', updated_at = datetime('now')
+             WHERE id = ? AND statut = 'en_attente' AND deleted_at IS NULL"
+        );
+
+        $statement->execute([$id]);
+    }
+
+    public function updateProfile(int $id, string $nom, string $prenom, string $langue, int $notifications): void
+    {
+        $statement = $this->db->prepare(
+            "UPDATE users
+             SET nom = ?, prenom = ?, langue = ?, notifications_actives = ?, updated_at = datetime('now')
+             WHERE id = ? AND deleted_at IS NULL"
+        );
+
+        $statement->execute([$nom, $prenom, $langue, $notifications, $id]);
+    }
+
+    public function updateEmail(int $id, string $email): void
+    {
+        $statement = $this->db->prepare(
+            "UPDATE users
+             SET email = ?, updated_at = datetime('now')
+             WHERE id = ? AND deleted_at IS NULL"
+        );
+
+        $statement->execute([$email, $id]);
+    }
+
+    public function updatePasswordHash(int $id, string $motDePasseHash): void
+    {
+        $statement = $this->db->prepare(
+            "UPDATE users
+             SET mot_de_passe_hash = ?, updated_at = datetime('now')
+             WHERE id = ? AND deleted_at IS NULL"
+        );
+
+        $statement->execute([$motDePasseHash, $id]);
     }
 
     public function passwordHashById(int $id): ?string
@@ -104,7 +167,7 @@ class User
         $statement = $this->db->prepare(
             'SELECT mot_de_passe_hash
              FROM users
-             WHERE id = ? AND actif = 1 AND deleted_at IS NULL
+             WHERE id = ? AND deleted_at IS NULL
              LIMIT 1'
         );
 
@@ -113,39 +176,6 @@ class User
         $hash = $statement->fetchColumn();
 
         return $hash === false ? null : (string) $hash;
-    }
-
-    public function updatePassword(int $id, string $motDePasseHash): void
-    {
-        $statement = $this->db->prepare(
-            'UPDATE users
-             SET mot_de_passe_hash = ?, updated_at = datetime(\'now\')
-             WHERE id = ?'
-        );
-
-        $statement->execute([$motDePasseHash, $id]);
-    }
-
-    public function markEmailVerified(int $id): void
-    {
-        $statement = $this->db->prepare(
-            'UPDATE users
-             SET email_verifie = 1, updated_at = datetime(\'now\')
-             WHERE id = ?'
-        );
-
-        $statement->execute([$id]);
-    }
-
-    public function markEmailUnverified(int $id): void
-    {
-        $statement = $this->db->prepare(
-            'UPDATE users
-             SET email_verifie = 0, updated_at = datetime(\'now\')
-             WHERE id = ?'
-        );
-
-        $statement->execute([$id]);
     }
 
     public function paginateAdmin(array $filters, int $perPage = 12): array
@@ -168,6 +198,13 @@ class User
         if (in_array($role, self::ROLES, true)) {
             $where[] = 'role = ?';
             $params[] = $role;
+        }
+
+        $statut = (string) ($filters['statut'] ?? '');
+
+        if (in_array($statut, self::STATUTS, true)) {
+            $where[] = 'statut = ?';
+            $params[] = $statut;
         }
 
         $etat = (string) ($filters['etat'] ?? '');
@@ -197,7 +234,8 @@ class User
         $offset = ($page - 1) * $perPage;
 
         $statement = $this->db->prepare(
-            'SELECT id, nom, prenom, email, role, groupe, actif, email_verifie, peut_gerer_planning, created_at
+            'SELECT id, nom, prenom, email, role, groupe, actif, statut,
+                    peut_gerer_planning, created_at
              FROM users ' . $whereSql . '
              ORDER BY ' . $colonne . ' ' . $ordre . ', id ASC
              LIMIT ? OFFSET ?'
@@ -221,9 +259,30 @@ class User
         ];
     }
 
+    public function pending(): array
+    {
+        $statement = $this->db->query(
+            "SELECT id, nom, prenom, email, groupe, created_at
+             FROM users
+             WHERE statut = 'en_attente' AND deleted_at IS NULL
+             ORDER BY created_at ASC, id ASC"
+        );
+
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function pendingCount(): int
+    {
+        $statement = $this->db->query(
+            "SELECT COUNT(*) FROM users WHERE statut = 'en_attente' AND deleted_at IS NULL"
+        );
+
+        return (int) $statement->fetchColumn();
+    }
+
     public function findForAdmin(int $id, bool $withDeleted = false): ?array
     {
-        $sql = 'SELECT id, nom, prenom, email, role, groupe, actif, email_verifie,
+        $sql = 'SELECT id, nom, prenom, email, role, groupe, actif, statut,
                        peut_gerer_planning, langue, notifications_actives,
                        created_at, updated_at, deleted_at
                 FROM users
@@ -243,54 +302,12 @@ class User
         return $user === false ? null : $user;
     }
 
-    public function createAccount(
-        string $nom,
-        string $prenom,
-        string $email,
-        string $motDePasseHash,
-        string $role,
-        ?string $groupe,
-        int $actif,
-        int $planning
-    ): int {
-        $statement = $this->db->prepare(
-            'INSERT INTO users
-                (nom, prenom, email, mot_de_passe_hash, role, groupe, actif, email_verifie, peut_gerer_planning)
-             VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)'
-        );
-
-        $statement->execute([$nom, $prenom, $email, $motDePasseHash, $role, $groupe, $actif, $planning]);
-
-        return (int) $this->db->lastInsertId();
-    }
-
-    public function updateAccount(
-        int $id,
-        string $nom,
-        string $prenom,
-        string $email,
-        string $role,
-        ?string $groupe,
-        int $actif,
-        int $planning,
-        int $emailVerifie
-    ): void {
-        $statement = $this->db->prepare(
-            'UPDATE users
-             SET nom = ?, prenom = ?, email = ?, role = ?, groupe = ?, actif = ?,
-                 peut_gerer_planning = ?, email_verifie = ?, updated_at = datetime(\'now\')
-             WHERE id = ? AND deleted_at IS NULL'
-        );
-
-        $statement->execute([$nom, $prenom, $email, $role, $groupe, $actif, $planning, $emailVerifie, $id]);
-    }
-
     public function setActive(int $id, int $actif): void
     {
         $statement = $this->db->prepare(
-            'UPDATE users
-             SET actif = ?, updated_at = datetime(\'now\')
-             WHERE id = ? AND deleted_at IS NULL'
+            "UPDATE users
+             SET actif = ?, updated_at = datetime('now')
+             WHERE id = ? AND deleted_at IS NULL"
         );
 
         $statement->execute([$actif, $id]);
@@ -299,9 +316,9 @@ class User
     public function softDelete(int $id): void
     {
         $statement = $this->db->prepare(
-            'UPDATE users
-             SET actif = 0, deleted_at = datetime(\'now\'), updated_at = datetime(\'now\')
-             WHERE id = ? AND deleted_at IS NULL'
+            "UPDATE users
+             SET actif = 0, deleted_at = datetime('now'), updated_at = datetime('now')
+             WHERE id = ? AND deleted_at IS NULL"
         );
 
         $statement->execute([$id]);
@@ -310,9 +327,9 @@ class User
     public function restore(int $id): void
     {
         $statement = $this->db->prepare(
-            'UPDATE users
-             SET actif = 1, deleted_at = NULL, updated_at = datetime(\'now\')
-             WHERE id = ? AND deleted_at IS NOT NULL'
+            "UPDATE users
+             SET actif = 1, deleted_at = NULL, updated_at = datetime('now')
+             WHERE id = ? AND deleted_at IS NOT NULL"
         );
 
         $statement->execute([$id]);
@@ -321,7 +338,7 @@ class User
     public function trashed(): array
     {
         $statement = $this->db->query(
-            'SELECT id, nom, prenom, email, role, groupe, deleted_at
+            'SELECT id, nom, prenom, email, role, groupe, statut, deleted_at
              FROM users
              WHERE deleted_at IS NOT NULL
              ORDER BY deleted_at DESC, id DESC'
@@ -335,7 +352,8 @@ class User
         $statement = $this->db->prepare(
             "SELECT COUNT(*)
              FROM users
-             WHERE role = 'admin' AND actif = 1 AND deleted_at IS NULL AND id <> ?"
+             WHERE role = 'admin' AND actif = 1 AND statut = 'approuve'
+               AND deleted_at IS NULL AND id <> ?"
         );
 
         $statement->execute([$exceptId]);

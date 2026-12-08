@@ -20,7 +20,8 @@ CREATE TABLE users (
                          CHECK (role IN ('etudiant', 'responsable', 'admin')),
     groupe               TEXT,
     actif                INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
-    email_verifie        INTEGER NOT NULL DEFAULT 0 CHECK (email_verifie IN (0, 1)),
+    statut               TEXT    NOT NULL DEFAULT 'en_attente'
+                         CHECK (statut IN ('en_attente', 'approuve', 'refuse')),
     peut_gerer_planning  INTEGER NOT NULL DEFAULT 0 CHECK (peut_gerer_planning IN (0, 1)),
     langue               TEXT    NOT NULL DEFAULT 'fr' CHECK (langue IN ('fr', 'en')),
     notifications_actives INTEGER NOT NULL DEFAULT 1 CHECK (notifications_actives IN (0, 1)),
@@ -29,19 +30,29 @@ CREATE TABLE users (
     deleted_at           TEXT
 );
 CREATE INDEX idx_users_role    ON users(role);
+CREATE INDEX idx_users_statut  ON users(statut);
 CREATE INDEX idx_users_deleted ON users(deleted_at);
 
--- Tokens de vérification d'e-mail et de réinitialisation de mot de passe
-CREATE TABLE tokens (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    type       TEXT    NOT NULL CHECK (type IN ('verification', 'reset')),
-    token      TEXT    NOT NULL UNIQUE,
-    expires_at TEXT    NOT NULL,
-    used_at    TEXT,
-    created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+-- Demandes de modification des identifiants (e-mail, mot de passe)
+CREATE TABLE demandes_compte (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id           INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    type              TEXT    NOT NULL
+                      CHECK (type IN ('email', 'mot_de_passe', 'reinitialisation')),
+    email_actuel      TEXT,
+    email_demande     TEXT,
+    mot_de_passe_hash TEXT,
+    statut            TEXT    NOT NULL DEFAULT 'en_attente'
+                      CHECK (statut IN ('en_attente', 'acceptee', 'refusee')),
+    motif             TEXT,
+    traite_par        INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    traite_at         TEXT,
+    created_at        TEXT    NOT NULL DEFAULT (datetime('now'))
 );
-CREATE INDEX idx_tokens_user ON tokens(user_id, type);
+CREATE INDEX idx_demandes_compte_user ON demandes_compte(user_id, statut);
+CREATE UNIQUE INDEX idx_demandes_compte_pending
+    ON demandes_compte(user_id, type)
+    WHERE statut = 'en_attente';
 
 -- Tentatives de connexion (limite de tentatives)
 CREATE TABLE login_attempts (

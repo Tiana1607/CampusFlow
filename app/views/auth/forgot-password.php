@@ -2,20 +2,21 @@
 /**
  * Demande de réinitialisation du mot de passe.
  *
- * Variables fournies par PasswordResetController :
+ * L'utilisateur saisit lui-même son nouveau mot de passe. La demande est
+ * transmise à un administrateur qui l'accepte ou la refuse sans voir le secret.
+ *
+ * Variables fournies par PasswordRequestController :
  * - $sent    : demande envoyée
  * - $error   : message d'erreur éventuel
  * - $email   : adresse saisie
  * - $flashes : messages flash de session
  * - $csrf    : jeton CSRF
- * - $mailDev : boîte mail de développement activée
  */
-$sent = $sent ?? false;
+$sent = (bool) ($sent ?? false);
 $error = $error ?? null;
 $email = (string) ($email ?? '');
 $flashes = is_array($flashes ?? null) ? $flashes : [];
 $csrf = (string) ($csrf ?? '');
-$mailDev = $mailDev ?? false;
 $pageTitle = 'Mot de passe oublié';
 $showLoginButton = false;
 
@@ -30,15 +31,15 @@ ob_start();
     <div class="flash flash--success flash--auth" role="status">
       <span class="flash__icon" aria-hidden="true"><?= icon('check') ?></span>
       <div class="flash__body">
-        <p class="flash__label">Demande envoyée</p>
-        <p class="flash__msg">Si un compte existe avec cette adresse, un lien de réinitialisation a été généré.</p>
+        <p class="flash__label">Demande transmise</p>
+        <p class="flash__msg">
+          Si un compte approuvé correspond à cette adresse, votre demande a été transmise
+          à l’administration. Votre mot de passe sera modifié après validation.
+        </p>
       </div>
     </div>
 
     <div class="auth-card__foot">
-      <?php if ($mailDev): ?>
-        <p><a href="<?= e(url('/boite-mail')) ?>">Ouvrir la boîte mail de développement</a></p>
-      <?php endif; ?>
       <p><a href="<?= e(url('/connexion')) ?>">Retour à la connexion</a></p>
     </div>
   <?php else: ?>
@@ -52,6 +53,11 @@ ob_start();
       </div>
     <?php endif; ?>
 
+    <p class="muted" style="margin-top: 0">
+      Saisissez votre adresse et le nouveau mot de passe souhaité. Un administrateur
+      devra valider la demande avant que le changement ne prenne effet.
+    </p>
+
     <form class="auth-form" method="post" action="<?= e(url('/mot-de-passe-oublie')) ?>" data-once>
       <input type="hidden" name="_token" value="<?= e($csrf) ?>">
 
@@ -61,7 +67,21 @@ ob_start();
           autocomplete="email" required autofocus>
       </div>
 
-      <button class="btn btn--primary btn--block" type="submit" data-loading="Envoi...">Recevoir un lien</button>
+      <div class="form-field">
+        <label class="form-label" for="mot_de_passe">Nouveau mot de passe</label>
+        <input class="form-input" type="password" id="mot_de_passe" name="mot_de_passe"
+          autocomplete="new-password" minlength="8" required>
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="confirmation">Confirmation du mot de passe</label>
+        <input class="form-input" type="password" id="confirmation" name="confirmation"
+          autocomplete="new-password" minlength="8" required>
+      </div>
+
+      <button class="btn btn--primary btn--block" type="submit" data-loading="Envoi...">
+        Envoyer la demande
+      </button>
     </form>
 
     <div class="auth-card__foot">

@@ -2,7 +2,7 @@
 namespace app\controllers;
 
 use app\models\LoginAttempt;
-use app\models\Token;
+use app\models\Notification;
 use app\models\User;
 use app\utils\Session;
 use flight\Engine;
@@ -12,7 +12,6 @@ class AuthController
 {
     private const MAX_ATTEMPTS = 5;
     private const BLOCK_MINUTES = 10;
-    private const VERIFICATION_MINUTES = 1440;
 
     private const DASHBOARDS = [
         'etudiant' => '/espace-etudiant',
@@ -26,7 +25,7 @@ class AuthController
 
     private LoginAttempt $attempts;
 
-    private Token $tokens;
+    private Notification $notifications;
 
     public function __construct(Engine $app)
     {
@@ -36,7 +35,7 @@ class AuthController
 
         $this->users = new User($db);
         $this->attempts = new LoginAttempt($db);
-        $this->tokens = new Token($db);
+        $this->notifications = new Notification($db);
     }
 
     public function index(): void
@@ -104,6 +103,33 @@ class AuthController
 
         $this->attempts->clear($email);
 
+        if (($user['statut'] ?? '') === 'en_attente') {
+            $this->renderLogin(
+                null,
+                $email,
+                'Votre compte est en attente de validation par un administrateur.'
+            );
+            return;
+        }
+
+        if (($user['statut'] ?? '') === 'refuse') {
+            $this->renderLogin(
+                null,
+                $email,
+                'Votre demande de compte a été refusée. Contactez l’administration.'
+            );
+            return;
+        }
+
+        if ((int) $user['actif'] !== 1) {
+            $this->renderLogin(
+                null,
+                $email,
+                'Votre compte est désactivé. Contactez l’administration.'
+            );
+            return;
+        }
+
         Session::login($user);
         Session::flash('success', 'Connexion réussie.');
 
@@ -158,7 +184,7 @@ class AuthController
         }
 
         try {
-            $userId = $this->users->create(
+            $this->users->createPending(
                 $old['nom'],
                 $old['prenom'],
                 $old['email'],
@@ -171,33 +197,27 @@ class AuthController
 
         $this->attempts->clear($old['email']);
 
-        $token = $this->tokens->create($userId, 'verification', self::VERIFICATION_MINUTES);
-        $link = BASE_URL . '/verifier-email?token=' . urlencode($token);
+        $this->notifications->notifyAdmins(
+            'Nouvelle inscription à valider : ' . $old['prenom'] . ' ' . $old['nom']
+            . ' (' . $old['email'] . ').',
+            BASE_URL . '/utilisateurs-en-attente'
+        );
 
-        error_log('Lien de vérification CampusFlow : ' . $link);
+        Session::set('_pending_email', $old['email']);
 
-        Session::set('_verification_email', $old['email']);
-        Session::set('_verification_link', $link);
-
-        $this->app->redirect(BASE_URL . '/inscription-reussie');
+        $this->app->redirect(BASE_URL . '/inscription-en-attente');
     }
 
-    public function showRegisterSuccess(): void
+    public function showPending(): void
     {
-        $email = Session::get('_verification_email');
-        $link = Session::get('_verification_link');
+        $email = Session::get('_pending_email');
+        Session::remove('_pending_email');
 
-        Session::remove('_verification_email');
-        Session::remove('_verification_link');
-
-        if (!is_string($email) || !is_string($link)) {
-            $this->app->redirect(BASE_URL . '/inscription');
-            return;
-        }
-
-        $this->app->render('auth/register-success', [
-            'email' => $email,
-            'link' => $link,
+        $this->app->render('auth/register-pending', [
+            'email' => is_string($email) ? $email : '',
+            'flashes' => Session::flashes(),
+            'csrf' => Session::csrfToken(),
+            'nonce' => $this->app->get('csp_nonce'),
         ]);
     }
 
@@ -313,10 +333,11 @@ class AuthController
         return BASE_URL . (self::DASHBOARDS[$role] ?? '/connexion');
     }
 
-    private function renderLogin(?string $error, string $email): void
+    private function renderLogin(?string $error, string $email, ?string $notice = null): void
     {
         $this->app->render('auth/login', [
             'error' => $error,
+            'notice' => $notice,
             'email' => $email,
             'flashes' => Session::flashes(),
             'csrf' => Session::csrfToken(),

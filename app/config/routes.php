@@ -2,11 +2,10 @@
 
 use app\controllers\AnnonceController;
 use app\controllers\AuthController;
-use app\controllers\EmailVerificationController;
+use app\controllers\DemandeCompteController;
 use app\controllers\EvenementController;
-use app\controllers\MailboxController;
-use app\controllers\PasswordResetController;
 use app\middlewares\SecurityHeadersMiddleware;
+use app\controllers\PasswordRequestController;
 use app\controllers\ProfileController;
 use app\controllers\SalleController;
 use app\controllers\NotificationController;
@@ -24,14 +23,9 @@ $router->group('', function (Router $router) {
 	$router->post('/connexion', [AuthController::class, 'login']);
 	$router->get('/inscription', [AuthController::class, 'showRegister']);
 	$router->post('/inscription', [AuthController::class, 'register']);
-	$router->get('/inscription-reussie', [AuthController::class, 'showRegisterSuccess']);
-	$router->get('/mot-de-passe-oublie', [PasswordResetController::class, 'showRequest']);
-	$router->post('/mot-de-passe-oublie', [PasswordResetController::class, 'sendLink']);
-	$router->get('/reinitialiser-mot-de-passe', [PasswordResetController::class, 'showReset']);
-	$router->post('/reinitialiser-mot-de-passe', [PasswordResetController::class, 'reset']);
-	$router->get('/verifier-email', [EmailVerificationController::class, 'verify']);
-	$router->get('/boite-mail', [MailboxController::class, 'index']);
-	$router->post('/boite-mail', [MailboxController::class, 'clear']);
+	$router->get('/inscription-en-attente', [AuthController::class, 'showPending']);
+	$router->get('/mot-de-passe-oublie', [PasswordRequestController::class, 'showRequest']);
+	$router->post('/mot-de-passe-oublie', [PasswordRequestController::class, 'submit']);
 	$router->get('/espace-etudiant', [AuthController::class, 'dashboardEtudiant']);
 	$router->get('/annonces', [AnnonceController::class, 'index']);
 	$router->get('/gestion-annonces', [AnnonceController::class, 'manage']);
@@ -55,7 +49,8 @@ $router->group('', function (Router $router) {
 	$router->post('/deconnexion', [AuthController::class, 'logout']);
 	$router->get('/profil', [ProfileController::class, 'show']);
 	$router->post('/profil', [ProfileController::class, 'update']);
-	$router->post('/profil-mot-de-passe', [ProfileController::class, 'updatePassword']);
+	$router->post('/profil-email', [ProfileController::class, 'requestEmail']);
+	$router->post('/profil-mot-de-passe', [ProfileController::class, 'requestPassword']);
 	$router->get('/salles', [SalleController::class, 'index']);
 	$router->get('/salle', [SalleController::class, 'show']);
 	$router->get('/salle-creer', [SalleController::class, 'create']);
@@ -68,14 +63,16 @@ $router->group('', function (Router $router) {
 	$router->post('/notification-tout-lire', [NotificationController::class, 'readAll']);
 	$router->get('/utilisateurs', [UserController::class, 'index']);
 	$router->get('/utilisateur', [UserController::class, 'show']);
-	$router->get('/utilisateur-creer', [UserController::class, 'create']);
-	$router->post('/utilisateur-creer', [UserController::class, 'store']);
-	$router->get('/utilisateur-modifier', [UserController::class, 'edit']);
-	$router->post('/utilisateur-modifier', [UserController::class, 'update']);
+	$router->get('/utilisateurs-en-attente', [UserController::class, 'pending']);
+	$router->post('/utilisateur-approuver', [UserController::class, 'approve']);
+	$router->post('/utilisateur-refuser', [UserController::class, 'reject']);
 	$router->post('/utilisateur-statut', [UserController::class, 'toggle']);
 	$router->post('/utilisateur-supprimer', [UserController::class, 'delete']);
 	$router->get('/utilisateurs-corbeille', [UserController::class, 'trash']);
 	$router->post('/utilisateur-restaurer', [UserController::class, 'restore']);
+	$router->get('/demandes-compte', [DemandeCompteController::class, 'index']);
+	$router->post('/demande-compte-accepter', [DemandeCompteController::class, 'accept']);
+	$router->post('/demande-compte-refuser', [DemandeCompteController::class, 'refuse']);
 
 
 }, [SecurityHeadersMiddleware::class]);

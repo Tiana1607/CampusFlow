@@ -1,26 +1,21 @@
 <?php
 namespace app\controllers;
 
-use app\models\DevMailbox;
-use app\models\LoginAttempt;
-use app\models\Token;
+use app\models\DemandeCompte;
+use app\models\Notification;
 use app\models\User;
 use app\utils\Session;
 use flight\Engine;
 
 class ProfileController
 {
-    private const VERIFICATION_MINUTES = 1440;
-
     protected Engine $app;
 
     private User $users;
 
-    private Token $tokens;
+    private DemandeCompte $demandes;
 
-    private LoginAttempt $attempts;
-
-    private DevMailbox $mailbox;
+    private Notification $notifications;
 
     public function __construct(Engine $app)
     {
@@ -29,9 +24,8 @@ class ProfileController
         $db = $app->db();
 
         $this->users = new User($db);
-        $this->tokens = new Token($db);
-        $this->attempts = new LoginAttempt($db);
-        $this->mailbox = new DevMailbox();
+        $this->demandes = new DemandeCompte($db);
+        $this->notifications = new Notification($db);
     }
 
     public function show(): void
@@ -43,7 +37,7 @@ class ProfileController
             return;
         }
 
-        $this->render($user, null, null, $this->profileValues($user));
+        $this->renderPage($user);
     }
 
     public function update(): void
@@ -58,49 +52,36 @@ class ProfileController
         $values = [
             'nom' => trim((string) ($this->app->request()->data->nom ?? '')),
             'prenom' => trim((string) ($this->app->request()->data->prenom ?? '')),
-            'email' => strtolower(trim((string) ($this->app->request()->data->email ?? ''))),
             'langue' => (string) ($this->app->request()->data->langue ?? 'fr'),
             'notifications' => $this->app->request()->data->notifications ? 1 : 0,
         ];
 
         if (!$this->csrfValid()) {
             Session::remove('_csrf');
-            $this->render($user, 'Votre session a expiré. Merci de réessayer.', null, $values);
+            $this->renderPage($user, [
+                'values' => $values,
+                'profileError' => 'Votre session a expiré. Merci de réessayer.',
+            ]);
             return;
         }
 
-        $error = $this->validateProfile($values, (int) $user['id']);
+        $error = $this->validateProfile($values);
 
         if ($error !== null) {
-            $this->render($user, $error, null, $values);
+            $this->renderPage($user, [
+                'values' => $values,
+                'profileError' => $error,
+            ]);
             return;
         }
-
-        $emailChanged = $values['email'] !== strtolower((string) $user['email']);
 
         $this->users->updateProfile(
             (int) $user['id'],
             $values['nom'],
             $values['prenom'],
-            $values['email'],
             $values['langue'],
             $values['notifications']
         );
-
-        if ($emailChanged) {
-            $this->users->markEmailUnverified((int) $user['id']);
-
-            $token = $this->tokens->create((int) $user['id'], 'verification', self::VERIFICATION_MINUTES);
-            $link = BASE_URL . '/verifier-email?token=' . urlencode($token);
-
-            $this->mailbox->add(
-                $values['email'],
-                'Vérification de votre adresse e-mail CampusFlow',
-                $link
-            );
-
-            error_log('Lien de vérification CampusFlow : ' . $link);
-        }
 
         $fresh = $this->users->findById((int) $user['id']);
 
@@ -108,17 +89,62 @@ class ProfileController
             Session::refresh($fresh);
         }
 
-        Session::flash(
-            'success',
-            $emailChanged
-            ? 'Profil mis à jour. Vérifiez votre nouvelle adresse e-mail.'
-            : 'Profil mis à jour.'
-        );
-
+        Session::flash('success', 'Vos informations ont été mises à jour.');
         $this->app->redirect(BASE_URL . '/profil');
     }
 
-    public function updatePassword(): void
+    public function requestEmail(): void
+    {
+        $user = $this->currentUser();
+
+        if ($user === null) {
+            $this->app->redirect(BASE_URL . '/connexion');
+            return;
+        }
+
+        $email = strtolower(trim((string) ($this->app->request()->data->email ?? '')));
+        $current = (string) ($this->app->request()->data->mot_de_passe_actuel ?? '');
+
+        $emailValues = [
+            'email' => $email,
+            'mot_de_passe_actuel' => '',
+        ];
+
+        if (!$this->csrfValid()) {
+            Session::remove('_csrf');
+            $this->renderPage($user, [
+                'emailValues' => $emailValues,
+                'emailError' => 'Votre session a expiré. Merci de réessayer.',
+            ]);
+            return;
+        }
+
+        $error = $this->validateEmailRequest($user, $email, $current);
+
+        if ($error !== null) {
+            $this->renderPage($user, [
+                'emailValues' => $emailValues,
+                'emailError' => $error,
+            ]);
+            return;
+        }
+
+        $this->demandes->createEmail((int) $user['id'], (string) $user['email'], $email);
+
+        $this->notifications->notifyAdmins(
+            'Demande de changement d’e-mail : ' . $user['prenom'] . ' ' . $user['nom']
+            . ' (' . $user['email'] . ' → ' . $email . ').',
+            BASE_URL . '/demandes-compte'
+        );
+
+        Session::flash(
+            'success',
+            'Votre demande de changement d’e-mail a été transmise. Un administrateur doit la valider.'
+        );
+        $this->app->redirect(BASE_URL . '/profil');
+    }
+
+    public function requestPassword(): void
     {
         $user = $this->currentUser();
 
@@ -133,33 +159,35 @@ class ProfileController
 
         if (!$this->csrfValid()) {
             Session::remove('_csrf');
-            $this->render($user, null, 'Votre session a expiré. Merci de réessayer.', $this->profileValues($user));
+            $this->renderPage($user, [
+                'passwordError' => 'Votre session a expiré. Merci de réessayer.',
+            ]);
             return;
         }
 
-        $hash = $this->users->passwordHashById((int) $user['id']);
+        $error = $this->validatePasswordRequest($user, $current, $new, $confirmation);
 
-        if ($hash === null || !password_verify($current, $hash)) {
-            $this->render($user, null, 'L\'ancien mot de passe est incorrect.', $this->profileValues($user));
+        if ($error !== null) {
+            $this->renderPage($user, ['passwordError' => $error]);
             return;
         }
 
-        if (strlen($new) < 8) {
-            $this->render($user, null, 'Le nouveau mot de passe doit contenir au moins 8 caractères.', $this->profileValues($user));
-            return;
-        }
+        $this->demandes->createPassword(
+            (int) $user['id'],
+            password_hash($new, PASSWORD_DEFAULT),
+            'mot_de_passe'
+        );
 
-        if ($new !== $confirmation) {
-            $this->render($user, null, 'Les mots de passe ne correspondent pas.', $this->profileValues($user));
-            return;
-        }
+        $this->notifications->notifyAdmins(
+            'Demande de changement de mot de passe : ' . $user['prenom'] . ' ' . $user['nom']
+            . ' (' . $user['email'] . ').',
+            BASE_URL . '/demandes-compte'
+        );
 
-        $this->users->updatePassword((int) $user['id'], password_hash($new, PASSWORD_DEFAULT));
-        $this->attempts->clear((string) $user['email']);
-
-        Session::login($user);
-        Session::flash('success', 'Mot de passe modifié.');
-
+        Session::flash(
+            'success',
+            'Votre demande de changement de mot de passe a été transmise. Un administrateur doit la valider.'
+        );
         $this->app->redirect(BASE_URL . '/profil');
     }
 
@@ -187,55 +215,126 @@ class ProfileController
 
     private function csrfValid(): bool
     {
-        $token = (string) ($this->app->request()->data->_token ?? '');
-
-        return Session::verifyCsrf($token);
+        return Session::verifyCsrf((string) ($this->app->request()->data->_token ?? ''));
     }
 
-    private function validateProfile(array $values, int $userId): ?string
+    private function validateProfile(array $values): ?string
     {
-        if ($values['nom'] === '' || $values['prenom'] === '' || $values['email'] === '') {
-            return 'Veuillez remplir tous les champs.';
+        if ($values['nom'] === '' || $values['prenom'] === '') {
+            return 'Le nom et le prénom sont obligatoires.';
         }
 
-        if (!filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {
-            return 'Adresse e-mail invalide.';
+        if (strlen($values['nom']) > 100 || strlen($values['prenom']) > 100) {
+            return 'Le nom et le prénom ne doivent pas dépasser 100 caractères.';
         }
 
         if (!in_array($values['langue'], ['fr', 'en'], true)) {
             return 'Langue invalide.';
         }
 
-        if ($this->users->emailExistsForOther($values['email'], $userId)) {
+        return null;
+    }
+
+    private function validateEmailRequest(array $user, string $email, string $current): ?string
+    {
+        $hash = $this->users->passwordHashById((int) $user['id']);
+
+        if ($hash === null || !password_verify($current, $hash)) {
+            return 'Votre mot de passe actuel est incorrect.';
+        }
+
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return 'Veuillez saisir une adresse e-mail valide.';
+        }
+
+        if ($email === strtolower((string) $user['email'])) {
+            return 'Cette adresse est déjà votre adresse actuelle.';
+        }
+
+        if ($this->users->emailExistsForOther($email, (int) $user['id'])) {
             return 'Cette adresse e-mail est déjà utilisée.';
+        }
+
+        if ($this->demandes->hasPending((int) $user['id'], 'email')) {
+            return 'Une demande de changement d’e-mail est déjà en attente.';
         }
 
         return null;
     }
 
-    private function profileValues(array $user): array
+    private function validatePasswordRequest(array $user, string $current, string $new, string $confirmation): ?string
     {
-        return [
-            'nom' => (string) $user['nom'],
-            'prenom' => (string) $user['prenom'],
-            'email' => (string) $user['email'],
-            'langue' => (string) ($user['langue'] ?? 'fr'),
-            'notifications' => (int) ($user['notifications_actives'] ?? 1),
-        ];
+        $hash = $this->users->passwordHashById((int) $user['id']);
+
+        if ($hash === null || !password_verify($current, $hash)) {
+            return 'Votre mot de passe actuel est incorrect.';
+        }
+
+        if (strlen($new) < 8) {
+            return 'Le nouveau mot de passe doit contenir au moins 8 caractères.';
+        }
+
+        if ($new !== $confirmation) {
+            return 'Les mots de passe ne correspondent pas.';
+        }
+
+        if (password_verify($new, $hash)) {
+            return 'Le nouveau mot de passe doit être différent de l’actuel.';
+        }
+
+        if ($this->demandes->hasPending((int) $user['id'], 'mot_de_passe')) {
+            return 'Une demande de changement de mot de passe est déjà en attente.';
+        }
+
+        return null;
     }
 
-    private function render(array $user, ?string $profileError, ?string $passwordError, array $values): void
+    private function renderPage(array $user, array $overrides = []): void
     {
+        $values = array_merge([
+            'nom' => (string) $user['nom'],
+            'prenom' => (string) $user['prenom'],
+            'langue' => (string) ($user['langue'] ?? 'fr'),
+            'notifications' => (int) ($user['notifications_actives'] ?? 1),
+        ], is_array($overrides['values'] ?? null) ? $overrides['values'] : []);
+
+        $emailValues = array_merge([
+            'email' => '',
+            'mot_de_passe_actuel' => '',
+        ], is_array($overrides['emailValues'] ?? null) ? $overrides['emailValues'] : []);
+
+        $demandes = $this->demandes->pendingForUser((int) $user['id'], 10);
+        $hasEmailPending = false;
+        $hasPasswordPending = false;
+
+        foreach ($demandes as $demande) {
+            if ($demande['statut'] !== 'en_attente') {
+                continue;
+            }
+
+            if ($demande['type'] === 'email') {
+                $hasEmailPending = true;
+            }
+
+            if ($demande['type'] === 'mot_de_passe') {
+                $hasPasswordPending = true;
+            }
+        }
+
         $this->app->render('profile/show', [
             'user' => $user,
             'values' => $values,
-            'profileError' => $profileError,
-            'passwordError' => $passwordError,
+            'emailValues' => $emailValues,
+            'profileError' => $overrides['profileError'] ?? null,
+            'emailError' => $overrides['emailError'] ?? null,
+            'passwordError' => $overrides['passwordError'] ?? null,
+            'demandes' => $demandes,
+            'hasEmailPending' => $hasEmailPending,
+            'hasPasswordPending' => $hasPasswordPending,
             'flashes' => Session::flashes(),
             'csrf' => Session::csrfToken(),
             'nonce' => $this->app->get('csp_nonce'),
             'dashboardUrl' => $this->dashboardUrl((string) $user['role']),
-            'mailDev' => DevMailbox::isAvailable(),
         ]);
     }
 

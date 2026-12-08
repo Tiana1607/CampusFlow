@@ -103,6 +103,38 @@ if (!function_exists('role_label')) {
     }
 }
 
+if (!function_exists('statut_label')) {
+    /**
+     * Libellé lisible du statut d'un compte.
+     */
+    function statut_label(string $statut): string
+    {
+        $labels = [
+            'en_attente' => 'En attente',
+            'approuve' => 'Approuvé',
+            'refuse' => 'Refusé',
+        ];
+
+        return $labels[$statut] ?? ucfirst($statut);
+    }
+}
+
+if (!function_exists('statut_badge')) {
+    /**
+     * Classe de badge associée au statut d'un compte.
+     */
+    function statut_badge(string $statut): string
+    {
+        $badges = [
+            'en_attente' => 'badge--warning',
+            'approuve' => 'badge--success',
+            'refuse' => 'badge--danger',
+        ];
+
+        return $badges[$statut] ?? 'badge--neutral';
+    }
+}
+
 if (!function_exists('initials')) {
     /**
      * Initiales d'un utilisateur (ex. Miora Rasoa → MR).

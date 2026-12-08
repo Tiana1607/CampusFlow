@@ -26,6 +26,14 @@ if (!empty($user['id'])) {
   $recentNotifications = $notificationModel->recentForUser((int) $user['id'], 3);
 }
 
+$pendingUsers = 0;
+$pendingDemandes = 0;
+
+if (($user['role'] ?? '') === 'admin') {
+  $pendingUsers = (new \app\models\User(\Flight::db()))->pendingCount();
+  $pendingDemandes = (new \app\models\DemandeCompte(\Flight::db()))->pendingCount();
+}
+
 require __DIR__ . '/head.php';
 ?>
 <div class="app">

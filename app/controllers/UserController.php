@@ -1,7 +1,9 @@
 <?php
 namespace app\controllers;
 
+use app\models\DemandeCompte;
 use app\models\Journal;
+use app\models\Notification;
 use app\models\User;
 use app\utils\Session;
 use flight\Engine;
@@ -16,6 +18,10 @@ class UserController
 
     private Journal $journal;
 
+    private Notification $notifications;
+
+    private DemandeCompte $demandes;
+
     public function __construct(Engine $app)
     {
         $this->app = $app;
@@ -24,6 +30,8 @@ class UserController
 
         $this->users = new User($db);
         $this->journal = new Journal($db);
+        $this->notifications = new Notification($db);
+        $this->demandes = new DemandeCompte($db);
     }
 
     public function index(): void
@@ -44,6 +52,8 @@ class UserController
             'page' => $result['page'],
             'pages' => $result['pages'],
             'filters' => $filters,
+            'pendingCount' => $this->users->pendingCount(),
+            'demandesCount' => $this->demandes->pendingCount(),
         ]);
     }
 
@@ -65,11 +75,12 @@ class UserController
             'user' => $admin,
             'target' => $target,
             'journal' => $this->journal->forObject('user', (int) $target['id'], 10),
+            'demandes' => $this->demandes->pendingForUser((int) $target['id'], 10),
             'self' => (int) $admin['id'] === (int) $target['id'],
         ]);
     }
 
-    public function create(): void
+    public function pending(): void
     {
         $admin = $this->requireAdmin();
 
@@ -77,159 +88,129 @@ class UserController
             return;
         }
 
-        $this->renderForm($admin, null, $this->emptyValues(), []);
+        $this->render('utilisateurs/pending', [
+            'user' => $admin,
+            'users' => $this->users->pending(),
+            'roles' => User::ROLES,
+        ]);
     }
 
-    public function store(): void
+    public function approve(): void
     {
         $admin = $this->requireAdmin();
 
         if ($admin === null) {
             return;
         }
-
-        $values = $this->postedValues();
 
         if (!$this->csrfValid()) {
             Session::remove('_csrf');
-            $this->renderForm($admin, null, $values, [], 'Votre session a expiré. Merci de réessayer.');
-            return;
-        }
-
-        $errors = $this->validate($values, null);
-
-        if ($errors !== []) {
-            $this->renderForm($admin, null, $values, $errors);
-            return;
-        }
-
-        $id = $this->users->createAccount(
-            $values['nom'],
-            $values['prenom'],
-            $values['email'],
-            password_hash($values['mot_de_passe'], PASSWORD_DEFAULT),
-            $values['role'],
-            $values['groupe'] !== '' ? $values['groupe'] : null,
-            $values['actif'],
-            $values['role'] === 'responsable' ? $values['planning'] : 0
-        );
-
-        $this->journal->log(
-            (int) $admin['id'],
-            'creation_compte',
-            'user',
-            $id,
-            'Compte ' . $values['email'] . ' créé avec le rôle ' . role_label($values['role'])
-        );
-
-        Session::flash('success', 'Le compte de ' . $values['prenom'] . ' ' . $values['nom'] . ' a été créé.');
-        $this->app->redirect(BASE_URL . '/utilisateurs');
-    }
-
-    public function edit(): void
-    {
-        $admin = $this->requireAdmin();
-
-        if ($admin === null) {
-            return;
-        }
-
-        $target = $this->findTarget();
-
-        if ($target === null) {
-            return;
-        }
-
-        $this->renderForm($admin, $target, $this->valuesFromUser($target), []);
-    }
-
-    public function update(): void
-    {
-        $admin = $this->requireAdmin();
-
-        if ($admin === null) {
+            Session::flash('error', 'Votre session a expiré. Merci de réessayer.');
+            $this->app->redirect(BASE_URL . '/utilisateurs-en-attente');
             return;
         }
 
         $id = (int) ($this->app->request()->data->id ?? 0);
         $target = $this->users->findForAdmin($id);
 
-        if ($target === null) {
-            $this->notFound();
+        if ($target === null || $target['statut'] !== 'en_attente') {
+            Session::flash('error', 'Ce compte n’est plus en attente de validation.');
+            $this->app->redirect(BASE_URL . '/utilisateurs-en-attente');
             return;
         }
 
-        $values = $this->postedValues();
+        $role = (string) ($this->app->request()->data->role ?? 'etudiant');
+        $groupe = trim((string) ($this->app->request()->data->groupe ?? ''));
+        $planning = $role === 'responsable' && $this->app->request()->data->planning ? 1 : 0;
 
-        if (!$this->csrfValid()) {
-            Session::remove('_csrf');
-            $this->renderForm($admin, $target, $values, [], 'Votre session a expiré. Merci de réessayer.');
+        if (!in_array($role, User::ROLES, true)) {
+            Session::flash('error', 'Le rôle choisi est invalide.');
+            $this->app->redirect(BASE_URL . '/utilisateurs-en-attente');
             return;
         }
 
-        $errors = $this->validate($values, $target);
-        $self = (int) $admin['id'] === $id;
-
-        if ($self && $values['role'] !== 'admin') {
-            $errors['role'] = 'Vous ne pouvez pas retirer votre propre rôle administrateur.';
-        }
-
-        if ($self && $values['actif'] !== 1) {
-            $errors['actif'] = 'Vous ne pouvez pas désactiver votre propre compte.';
-        }
-
-        if (
-            !$self
-            && $target['role'] === 'admin'
-            && (int) $target['actif'] === 1
-            && ($values['role'] !== 'admin' || $values['actif'] !== 1)
-            && $this->users->activeAdminsCount($id) === 0
-        ) {
-            $errors['role'] = 'Ce compte est le dernier administrateur actif.';
-        }
-
-        if ($errors !== []) {
-            $this->renderForm($admin, $target, $values, $errors);
+        if (strlen($groupe) > 50) {
+            Session::flash('error', 'Le groupe ne doit pas dépasser 50 caractères.');
+            $this->app->redirect(BASE_URL . '/utilisateurs-en-attente');
             return;
         }
 
-        $emailChanged = strtolower((string) $target['email']) !== $values['email'];
-        $emailVerifie = $emailChanged ? 0 : (int) $target['email_verifie'];
+        $this->users->approve($id, $role, $groupe !== '' ? $groupe : null, $planning);
 
-        $this->users->updateAccount(
+        $this->notifications->notify(
             $id,
-            $values['nom'],
-            $values['prenom'],
-            $values['email'],
-            $values['role'],
-            $values['groupe'] !== '' ? $values['groupe'] : null,
-            $values['actif'],
-            $values['role'] === 'responsable' ? $values['planning'] : 0,
-            $emailVerifie
+            'Votre compte a été validé. Bienvenue sur CampusFlow !',
+            BASE_URL . '/profil'
         );
-
-        if ($values['mot_de_passe'] !== '') {
-            $this->users->updatePassword($id, password_hash($values['mot_de_passe'], PASSWORD_DEFAULT));
-        }
 
         $this->journal->log(
             (int) $admin['id'],
-            'modification_compte',
+            'approbation_compte',
             'user',
             $id,
-            'Compte ' . $values['email'] . ' modifié'
+            'Compte ' . $target['email'] . ' approuvé avec le rôle ' . role_label($role)
         );
 
-        if ($self) {
-            $fresh = $this->users->findById($id);
+        Session::flash(
+            'success',
+            'Le compte de ' . $target['prenom'] . ' ' . $target['nom'] . ' a été validé.'
+        );
+        $this->app->redirect(BASE_URL . '/utilisateurs-en-attente');
+    }
 
-            if ($fresh !== null) {
-                Session::refresh($fresh);
-            }
+    public function reject(): void
+    {
+        $admin = $this->requireAdmin();
+
+        if ($admin === null) {
+            return;
         }
 
-        Session::flash('success', 'Le compte de ' . $values['prenom'] . ' ' . $values['nom'] . ' a été modifié.');
-        $this->app->redirect(BASE_URL . '/utilisateur?id=' . $id);
+        if (!$this->csrfValid()) {
+            Session::remove('_csrf');
+            Session::flash('error', 'Votre session a expiré. Merci de réessayer.');
+            $this->app->redirect(BASE_URL . '/utilisateurs-en-attente');
+            return;
+        }
+
+        $id = (int) ($this->app->request()->data->id ?? 0);
+        $motif = trim((string) ($this->app->request()->data->motif ?? ''));
+        $target = $this->users->findForAdmin($id);
+
+        if ($target === null || $target['statut'] !== 'en_attente') {
+            Session::flash('error', 'Ce compte n’est plus en attente de validation.');
+            $this->app->redirect(BASE_URL . '/utilisateurs-en-attente');
+            return;
+        }
+
+        if ($motif === '' || strlen($motif) > 500) {
+            Session::flash('error', 'Merci d’indiquer un motif de refus (500 caractères maximum).');
+            $this->app->redirect(BASE_URL . '/utilisateurs-en-attente');
+            return;
+        }
+
+        $this->users->reject($id);
+
+        $this->notifications->notify(
+            $id,
+            'Votre demande de compte a été refusée. Motif : ' . $motif,
+            null,
+            false
+        );
+
+        $this->journal->log(
+            (int) $admin['id'],
+            'refus_compte',
+            'user',
+            $id,
+            'Compte ' . $target['email'] . ' refusé : ' . $motif
+        );
+
+        Session::flash(
+            'success',
+            'La demande de compte de ' . $target['prenom'] . ' ' . $target['nom'] . ' a été refusée.'
+        );
+        $this->app->redirect(BASE_URL . '/utilisateurs-en-attente');
     }
 
     public function toggle(): void
@@ -257,6 +238,12 @@ class UserController
 
         if ((int) $admin['id'] === $id) {
             Session::flash('error', 'Vous ne pouvez pas désactiver votre propre compte.');
+            $this->app->redirect(BASE_URL . '/utilisateurs');
+            return;
+        }
+
+        if ($target['statut'] !== 'approuve') {
+            Session::flash('error', 'Seuls les comptes approuvés peuvent être activés ou désactivés.');
             $this->app->redirect(BASE_URL . '/utilisateurs');
             return;
         }
@@ -441,128 +428,18 @@ class UserController
     {
         $query = $this->app->request()->query;
         $role = (string) ($query->role ?? '');
+        $statut = (string) ($query->statut ?? '');
         $etat = (string) ($query->etat ?? '');
         $tri = (string) ($query->tri ?? 'nom');
 
         return [
             'q' => trim((string) ($query->q ?? '')),
             'role' => in_array($role, User::ROLES, true) ? $role : '',
+            'statut' => in_array($statut, User::STATUTS, true) ? $statut : '',
             'etat' => in_array($etat, ['actif', 'inactif'], true) ? $etat : '',
-            'tri' => in_array($tri, ['nom', 'prenom', 'email', 'role', 'created_at'], true) ? $tri : 'nom',
+            'tri' => in_array($tri, ['nom', 'prenom', 'email', 'role', 'statut', 'created_at'], true) ? $tri : 'nom',
             'ordre' => strtolower((string) ($query->ordre ?? 'asc')) === 'desc' ? 'desc' : 'asc',
             'page' => max(1, (int) ($query->page ?? 1)),
-        ];
-    }
-
-    private function postedValues(): array
-    {
-        $data = $this->app->request()->data;
-
-        return [
-            'nom' => trim((string) ($data->nom ?? '')),
-            'prenom' => trim((string) ($data->prenom ?? '')),
-            'email' => strtolower(trim((string) ($data->email ?? ''))),
-            'role' => (string) ($data->role ?? 'etudiant'),
-            'groupe' => trim((string) ($data->groupe ?? '')),
-            'actif' => $data->actif ? 1 : 0,
-            'planning' => $data->planning ? 1 : 0,
-            'mot_de_passe' => (string) ($data->mot_de_passe ?? ''),
-            'confirmation' => (string) ($data->confirmation ?? ''),
-        ];
-    }
-
-    private function validate(array $values, ?array $target): array
-    {
-        $errors = [];
-        $isEdit = $target !== null;
-
-        if ($values['prenom'] === '') {
-            $errors['prenom'] = 'Le prénom est obligatoire.';
-        } elseif (strlen($values['prenom']) > 100) {
-            $errors['prenom'] = 'Le prénom ne doit pas dépasser 100 caractères.';
-        }
-
-        if ($values['nom'] === '') {
-            $errors['nom'] = 'Le nom est obligatoire.';
-        } elseif (strlen($values['nom']) > 100) {
-            $errors['nom'] = 'Le nom ne doit pas dépasser 100 caractères.';
-        }
-
-        if ($values['email'] === '') {
-            $errors['email'] = 'L’adresse e-mail est obligatoire.';
-        } elseif (!filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {
-            $errors['email'] = 'Adresse e-mail invalide.';
-        } elseif (
-            $isEdit
-            ? $this->users->emailExistsForOther($values['email'], (int) $target['id'])
-            : $this->users->emailExists($values['email'])
-        ) {
-            $errors['email'] = 'Cette adresse e-mail est déjà utilisée.';
-        }
-
-        if (!in_array($values['role'], User::ROLES, true)) {
-            $errors['role'] = 'Le rôle choisi est invalide.';
-        }
-
-        if ($values['groupe'] !== '' && strlen($values['groupe']) > 50) {
-            $errors['groupe'] = 'Le groupe ne doit pas dépasser 50 caractères.';
-        }
-
-        if (!$isEdit || $values['mot_de_passe'] !== '') {
-            if (strlen($values['mot_de_passe']) < 8) {
-                $errors['mot_de_passe'] = 'Le mot de passe doit contenir au moins 8 caractères.';
-            } elseif ($values['mot_de_passe'] !== $values['confirmation']) {
-                $errors['confirmation'] = 'Les mots de passe ne correspondent pas.';
-            }
-        }
-
-        return $errors;
-    }
-
-    private function renderForm(
-        array $admin,
-        ?array $target,
-        array $values,
-        array $errors,
-        ?string $formError = null
-    ): void {
-        $this->render('utilisateurs/form', [
-            'user' => $admin,
-            'target' => $target,
-            'values' => $values,
-            'errors' => $errors,
-            'formError' => $formError,
-            'roles' => User::ROLES,
-        ]);
-    }
-
-    private function valuesFromUser(array $target): array
-    {
-        return [
-            'nom' => (string) $target['nom'],
-            'prenom' => (string) $target['prenom'],
-            'email' => (string) $target['email'],
-            'role' => (string) $target['role'],
-            'groupe' => (string) ($target['groupe'] ?? ''),
-            'actif' => (int) $target['actif'],
-            'planning' => (int) $target['peut_gerer_planning'],
-            'mot_de_passe' => '',
-            'confirmation' => '',
-        ];
-    }
-
-    private function emptyValues(): array
-    {
-        return [
-            'nom' => '',
-            'prenom' => '',
-            'email' => '',
-            'role' => 'etudiant',
-            'groupe' => '',
-            'actif' => 1,
-            'planning' => 0,
-            'mot_de_passe' => '',
-            'confirmation' => '',
         ];
     }
 

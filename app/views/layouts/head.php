@@ -22,10 +22,11 @@ $bodyClass = $bodyClass ?? '';
   <link rel="icon" type="image/png" href="<?= asset('img/logo.png') ?>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="<?= asset('css/campusflow.css') ?>">
 </head>
 
-<body id="top"<?= $bodyClass !== '' ? ' class="' . e($bodyClass) . '"' : '' ?>>
-<?php require __DIR__ . '/icons.php'; ?>
+<body id="top" <?= $bodyClass !== '' ? ' class="' . e($bodyClass) . '"' : '' ?>>
+  <?php require __DIR__ . '/icons.php'; ?>
   <a class="skip-link" href="#contenu">Aller au contenu</a>

@@ -17,6 +17,15 @@ $breadcrumbs = $breadcrumbs ?? [];
 // Les contrôleurs fournissent déjà $flashes (Session::flashes()).
 $flashMessages = is_array($flashes ?? null) ? $flashes : flash_take();
 
+$notificationCount = 0;
+$recentNotifications = [];
+
+if (!empty($user['id'])) {
+  $notificationModel = new \app\models\Notification(\Flight::db());
+  $notificationCount = $notificationModel->unreadCount((int) $user['id']);
+  $recentNotifications = $notificationModel->recentForUser((int) $user['id'], 3);
+}
+
 require __DIR__ . '/head.php';
 ?>
 <div class="app">

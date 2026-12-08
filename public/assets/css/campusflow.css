@@ -3340,3 +3340,11 @@ body.sidebar-collapsed .nav-group {
 .table th a:hover {
   color: inherit;
 }
+
+.feed__actions form {
+  margin: 0;
+}
+
+.feed__item--unread .feed__title {
+  font-weight: 800;
+}

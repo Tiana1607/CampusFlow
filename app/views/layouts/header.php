@@ -12,15 +12,26 @@ $nomComplet = trim($prenom . ' ' . $nom);
 $email = (string) ($user['email'] ?? '');
 $avatar = initials($prenom, $nom);
 $roleLabel = role_label($role);
+
+$csrf = (string) ($csrf ?? '');
+
+if ($csrf === '') {
+  $csrf = \app\utils\Session::csrfToken();
+}
+
+$notificationCount = (int) ($notificationCount ?? 0);
+$recentNotifications = is_array($recentNotifications ?? null) ? $recentNotifications : [];
 ?>
 <header class="topbar">
-  <button class="iconbtn topbar__burger" type="button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false" aria-label="Ouvrir le menu">
+  <button class="iconbtn topbar__burger" type="button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false"
+    aria-label="Ouvrir le menu">
     <?= icon('menu') ?>
   </button>
 
   <a class="brand topbar__brand" href="<?= e(url('/')) ?>" aria-label="CampusFlow, retour au tableau de bord">
     <span class="brand__mark" aria-hidden="true"><img src="<?= e(asset('img/logo.png')) ?>" alt=""></span>
-    <span class="brand__text"><span class="brand__name">CampusFlow</span><span class="brand__sub">Université</span></span>
+    <span class="brand__text"><span class="brand__name">CampusFlow</span><span
+        class="brand__sub">Université</span></span>
   </a>
 
   <div class="topbar__search">
@@ -35,16 +46,39 @@ $roleLabel = role_label($role);
     <a class="iconbtn topbar__help" href="#" aria-label="Aide et support"><?= icon('help') ?></a>
 
     <div class="dropdown-wrap" data-dropdown>
-      <button class="iconbtn iconbtn--outline" type="button" data-dropdown-toggle aria-haspopup="true" aria-expanded="false" aria-label="Notifications, 3 non lues">
-        <?= icon('bell') ?><span class="notif-badge">3</span>
+      <button class="iconbtn iconbtn--outline" type="button" data-dropdown-toggle aria-haspopup="true"
+        aria-expanded="false"
+        aria-label="Notifications, <?= $notificationCount ?> non lue<?= $notificationCount > 1 ? 's' : '' ?>">
+        <?= icon('bell') ?>
+        <?php if ($notificationCount > 0): ?>
+          <span class="notif-badge"><?= $notificationCount > 9 ? '9+' : $notificationCount ?></span>
+        <?php endif; ?>
       </button>
       <div class="menu-pop" hidden>
-        <div class="menu-pop__head"><strong>Notifications</strong><span>3 non lues</span></div>
-        <a class="menu-pop__item" href="#"><?= icon('megaphone') ?><span>Nouvelle annonce : maintenance B201</span></a>
-        <a class="menu-pop__item" href="#"><?= icon('calendar') ?><span>Rappel : conférence IA jeudi à 14:00</span></a>
-        <a class="menu-pop__item" href="#"><?= icon('message') ?><span>Votre demande a été traitée</span><span class="menu-pop__badge">2</span></a>
+        <div class="menu-pop__head">
+          <strong>Notifications</strong>
+          <span><?= $notificationCount ?> non lue<?= $notificationCount > 1 ? 's' : '' ?></span>
+        </div>
+
+        <?php if ($recentNotifications === []): ?>
+          <p class="menu-pop__item">Aucune notification pour le moment.</p>
+        <?php else: ?>
+          <?php foreach ($recentNotifications as $notification): ?>
+            <?php $nonLue = (int) $notification['lu'] === 0; ?>
+            <a class="menu-pop__item" href="<?= e(url('/notifications')) ?>">
+              <?= icon('bell') ?>
+              <span><?= e(excerpt((string) $notification['message'], 70)) ?></span>
+              <?php if ($nonLue): ?>
+                <span class="menu-pop__badge">•</span>
+              <?php endif; ?>
+            </a>
+          <?php endforeach; ?>
+        <?php endif; ?>
+
         <div class="menu-pop__divider"></div>
-        <a class="menu-pop__item" href="#"><?= icon('arrow-right') ?> Voir toutes les notifications</a>
+        <a class="menu-pop__item" href="<?= e(url('/notifications')) ?>">
+          <?= icon('arrow-right') ?> Voir toutes les notifications
+        </a>
       </div>
     </div>
 
@@ -64,7 +98,12 @@ $roleLabel = role_label($role);
         </div>
         <a class="menu-pop__item" href="<?= e(url('/profil')) ?>"><?= icon('user') ?> Mon profil</a>
         <a class="menu-pop__item" href="#"><?= icon('settings') ?> Paramètres</a>
-        <a class="menu-pop__item" href="#"><?= icon('bell') ?> Notifications <span class="menu-pop__badge">3</span></a>
+        <a class="menu-pop__item" href="<?= e(url('/notifications')) ?>">
+          <?= icon('bell') ?> Notifications
+          <?php if ($notificationCount > 0): ?>
+            <span class="menu-pop__badge"><?= $notificationCount ?></span>
+          <?php endif; ?>
+        </a>
         <div class="menu-pop__divider"></div>
         <form method="post" action="<?= e(url('/deconnexion')) ?>">
           <input type="hidden" name="_token" value="<?= e((string) ($csrf ?? '')) ?>">

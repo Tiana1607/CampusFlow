@@ -9,6 +9,7 @@ use app\controllers\PasswordResetController;
 use app\middlewares\SecurityHeadersMiddleware;
 use app\controllers\ProfileController;
 use app\controllers\SalleController;
+use app\controllers\NotificationController;
 use flight\net\Router;
 
 $app->map('notFound', function () use ($app): void {
@@ -55,5 +56,9 @@ $router->group('', function (Router $router) {
 	$router->get('/salle-modifier', [SalleController::class, 'edit']);
 	$router->post('/salle-modifier', [SalleController::class, 'update']);
 	$router->post('/salle-supprimer', [SalleController::class, 'delete']);
+	$router->get('/notifications', [NotificationController::class, 'index']);
+	$router->post('/notification-lire', [NotificationController::class, 'open']);
+	$router->post('/notification-tout-lire', [NotificationController::class, 'readAll']);
+
 
 }, [SecurityHeadersMiddleware::class]);

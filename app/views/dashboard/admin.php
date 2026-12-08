@@ -30,28 +30,15 @@ ob_start();
         <p>Adresse e-mail : <strong><?= e((string) $user['email']) ?></strong></p>
     </div>
 
-    <body>
-        <main>
-            <h1>Espace administrateur</h1>
+    <div class="hero__actions">
+        <a class="btn btn--primary" href="<?= e(url('/profil')) ?>"><?= icon('user') ?> Mon profil</a>
+    </div>
 
-            <?php foreach ($flashes as $flash): ?>
-                <p role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>">
-                    <?= $escape((string) $flash['message']) ?>
-                </p>
-            <?php endforeach; ?>
-
-            <p>Bonjour <?= $escape($nomComplet) ?>.</p>
-            <p>Rôle : administrateur</p>
-            <p>Adresse e-mail : <?= $escape((string) $user['email']) ?></p>
-            <p><a href="<?= $escape(BASE_URL . '/profil') ?>">Mon profil</a></p>
-
-            <form method="post" action="<?= $escape(BASE_URL . '/deconnexion') ?>" data-once>
-                <input type="hidden" name="_token" value="<?= $escape($csrf) ?>">
-                <button type="submit" data-loading="Déconnexion...">Se déconnecter</button>
-            </form>
-        </main>
-
-        <script src="<?= $escape(BASE_URL . '/js/forms.js') ?>" nonce="<?= $escape($nonce) ?>" defer></script>
-    </body>
-
-    </html>
+    <form method="post" action="<?= e(url('/deconnexion')) ?>" data-once>
+        <input type="hidden" name="_token" value="<?= e($csrf) ?>">
+        <button class="btn btn--secondary" type="submit" data-loading="Déconnexion...">Se déconnecter</button>
+    </form>
+</section>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/../layouts/app.php';

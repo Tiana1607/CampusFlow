@@ -62,7 +62,7 @@ $roleLabel = role_label($role);
           <strong><?= e($nomComplet !== '' ? $nomComplet : 'Mon compte') ?></strong>
           <span><?= e($email) ?></span>
         </div>
-        <a class="menu-pop__item" href="#"><?= icon('user') ?> Mon profil</a>
+        <a class="menu-pop__item" href="<?= e(url('/profil')) ?>"><?= icon('user') ?> Mon profil</a>
         <a class="menu-pop__item" href="#"><?= icon('settings') ?> Paramètres</a>
         <a class="menu-pop__item" href="#"><?= icon('bell') ?> Notifications <span class="menu-pop__badge">3</span></a>
         <div class="menu-pop__divider"></div>

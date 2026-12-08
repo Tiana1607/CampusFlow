@@ -17,24 +17,41 @@ $breadcrumbs = [['label' => 'Tableau de bord', 'href' => null]];
 ob_start();
 ?>
 <section class="hero">
-  <div class="hero__body">
-    <span class="hero__eyebrow"><?= icon('shield') ?> CampusFlow</span>
-    <h1 class="hero__title">Espace administrateur</h1>
-    <p class="hero__text">Bonjour <?= e($nomComplet) ?>.</p>
-  </div>
+    <div class="hero__body">
+        <span class="hero__eyebrow"><?= icon('shield') ?> CampusFlow</span>
+        <h1 class="hero__title">Espace administrateur</h1>
+        <p class="hero__text">Bonjour <?= e($nomComplet) ?>.</p>
+    </div>
 </section>
 
 <section class="card card--pad account-card">
-  <div class="account-list">
-    <p>Rôle : <span class="badge badge--sun">administrateur</span></p>
-    <p>Adresse e-mail : <strong><?= e((string) $user['email']) ?></strong></p>
-  </div>
+    <div class="account-list">
+        <p>Rôle : <span class="badge badge--sun">administrateur</span></p>
+        <p>Adresse e-mail : <strong><?= e((string) $user['email']) ?></strong></p>
+    </div>
 
-  <form method="post" action="<?= e(url('/deconnexion')) ?>" data-once>
-    <input type="hidden" name="_token" value="<?= e($csrf) ?>">
-    <button class="btn btn--secondary" type="submit" data-loading="Déconnexion...">Se déconnecter</button>
-  </form>
-</section>
-<?php
-$content = ob_get_clean();
-require __DIR__ . '/../layouts/app.php';
+    <body>
+        <main>
+            <h1>Espace administrateur</h1>
+
+            <?php foreach ($flashes as $flash): ?>
+                <p role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>">
+                    <?= $escape((string) $flash['message']) ?>
+                </p>
+            <?php endforeach; ?>
+
+            <p>Bonjour <?= $escape($nomComplet) ?>.</p>
+            <p>Rôle : administrateur</p>
+            <p>Adresse e-mail : <?= $escape((string) $user['email']) ?></p>
+            <p><a href="<?= $escape(BASE_URL . '/profil') ?>">Mon profil</a></p>
+
+            <form method="post" action="<?= $escape(BASE_URL . '/deconnexion') ?>" data-once>
+                <input type="hidden" name="_token" value="<?= $escape($csrf) ?>">
+                <button type="submit" data-loading="Déconnexion...">Se déconnecter</button>
+            </form>
+        </main>
+
+        <script src="<?= $escape(BASE_URL . '/js/forms.js') ?>" nonce="<?= $escape($nonce) ?>" defer></script>
+    </body>
+
+    </html>

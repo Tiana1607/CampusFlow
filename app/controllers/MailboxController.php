@@ -55,6 +55,6 @@ class MailboxController
 
     private function enabled(): bool
     {
-        return defined('MAIL_DEV') && MAIL_DEV === true;
+        return DevMailbox::isAvailable();
     }
 }

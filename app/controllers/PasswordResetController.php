@@ -170,7 +170,7 @@ class PasswordResetController
             'flashes' => Session::flashes(),
             'csrf' => Session::csrfToken(),
             'nonce' => $this->app->get('csp_nonce'),
-            'mailDev' => defined('MAIL_DEV') && MAIL_DEV === true,
+            'mailDev' => DevMailbox::isAvailable(),
         ]);
     }
 

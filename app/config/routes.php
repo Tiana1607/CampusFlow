@@ -5,6 +5,7 @@ use app\controllers\EmailVerificationController;
 use app\controllers\MailboxController;
 use app\controllers\PasswordResetController;
 use app\middlewares\SecurityHeadersMiddleware;
+use app\controllers\ProfileController;
 use flight\net\Router;
 
 $app->map('notFound', function () use ($app): void {
@@ -30,6 +31,9 @@ $router->group('', function (Router $router) {
 	$router->get('/espace-responsable', [AuthController::class, 'dashboardResponsable']);
 	$router->get('/espace-administrateur', [AuthController::class, 'dashboardAdmin']);
 	$router->post('/deconnexion', [AuthController::class, 'logout']);
+	$router->get('/profil', [ProfileController::class, 'show']);
+	$router->post('/profil', [ProfileController::class, 'update']);
+	$router->post('/profil-mot-de-passe', [ProfileController::class, 'updatePassword']);
 
 
 }, [SecurityHeadersMiddleware::class]);

@@ -31,7 +31,7 @@ class User
     public function findById(int $id): ?array
     {
         $statement = $this->db->prepare(
-            'SELECT id, nom, prenom, email, role
+            'SELECT id, nom, prenom, email, role, langue, notifications_actives, email_verifie
              FROM users
              WHERE id = ? AND actif = 1 AND deleted_at IS NULL
              LIMIT 1'
@@ -55,6 +55,17 @@ class User
         return $statement->fetchColumn() !== false;
     }
 
+    public function emailExistsForOther(string $email, int $id): bool
+    {
+        $statement = $this->db->prepare(
+            'SELECT 1 FROM users WHERE email = ? AND id <> ? LIMIT 1'
+        );
+
+        $statement->execute([$email, $id]);
+
+        return $statement->fetchColumn() !== false;
+    }
+
     public function create(string $nom, string $prenom, string $email, string $motDePasseHash): int
     {
         $statement = $this->db->prepare(
@@ -65,6 +76,33 @@ class User
         $statement->execute([$nom, $prenom, $email, $motDePasseHash]);
 
         return (int) $this->db->lastInsertId();
+    }
+
+    public function updateProfile(int $id, string $nom, string $prenom, string $email, string $langue, int $notifications): void
+    {
+        $statement = $this->db->prepare(
+            'UPDATE users
+             SET nom = ?, prenom = ?, email = ?, langue = ?, notifications_actives = ?, updated_at = datetime(\'now\')
+             WHERE id = ?'
+        );
+
+        $statement->execute([$nom, $prenom, $email, $langue, $notifications, $id]);
+    }
+
+    public function passwordHashById(int $id): ?string
+    {
+        $statement = $this->db->prepare(
+            'SELECT mot_de_passe_hash
+             FROM users
+             WHERE id = ? AND actif = 1 AND deleted_at IS NULL
+             LIMIT 1'
+        );
+
+        $statement->execute([$id]);
+
+        $hash = $statement->fetchColumn();
+
+        return $hash === false ? null : (string) $hash;
     }
 
     public function updatePassword(int $id, string $motDePasseHash): void
@@ -83,6 +121,17 @@ class User
         $statement = $this->db->prepare(
             'UPDATE users
              SET email_verifie = 1, updated_at = datetime(\'now\')
+             WHERE id = ?'
+        );
+
+        $statement->execute([$id]);
+    }
+
+    public function markEmailUnverified(int $id): void
+    {
+        $statement = $this->db->prepare(
+            'UPDATE users
+             SET email_verifie = 0, updated_at = datetime(\'now\')
              WHERE id = ?'
         );
 

@@ -57,6 +57,17 @@ class DevMailbox
         return $mails;
     }
 
+    public static function isAvailable(): bool
+    {
+        if (!defined('MAIL_DEV') || MAIL_DEV !== true) {
+            return false;
+        }
+
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+
+        return in_array($ip, ['127.0.0.1', '::1'], true);
+    }
+
     public function clear(): void
     {
         if (is_file($this->file)) {

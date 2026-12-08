@@ -2,6 +2,7 @@
 
 use app\controllers\AnnonceController;
 use app\controllers\AuthController;
+use app\controllers\DemandeController;
 use app\controllers\EmailVerificationController;
 use app\controllers\EvenementController;
 use app\controllers\MailboxController;
@@ -51,6 +52,9 @@ $router->group('', function (Router $router) {
 	$router->get('/evenements/@id', [EvenementController::class, 'show']);
 	$router->get('/espace-responsable', [AuthController::class, 'dashboardResponsable']);
 	$router->get('/espace-administrateur', [AuthController::class, 'dashboardAdmin']);
+	$router->get('/demandes/nouvelle', [DemandeController::class, 'create']);
+	$router->post('/demandes/nouvelle', [DemandeController::class, 'store']);
+	$router->get('/demandes', [DemandeController::class, 'index']);
 	$router->post('/deconnexion', [AuthController::class, 'logout']);
 	$router->get('/profil', [ProfileController::class, 'show']);
 	$router->post('/profil', [ProfileController::class, 'update']);

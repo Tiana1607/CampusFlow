@@ -24,6 +24,15 @@ $pilotage = [
   ['key' => 'emploi-du-temps', 'label' => 'Emploi du temps', 'icon' => 'clock', 'href' => '#'],
 ];
 
+if ($role === 'etudiant') {
+  $pilotage[] = [
+    'key' => 'demandes',
+    'label' => 'Mes demandes',
+    'icon' => 'file',
+    'href' => url('/demandes'),
+  ];
+}
+
 if ($role !== 'admin') {
   $pilotage[] = [
     'key' => 'salles',
@@ -53,7 +62,7 @@ if ($role === 'responsable') {
   $groups[] = [
     'title' => 'Gestion',
     'items' => [
-      ['key' => 'demandes', 'label' => 'Demandes', 'icon' => 'file', 'href' => '#', 'badge' => '5'],
+      ['key' => 'demandes', 'label' => 'Demandes', 'icon' => 'file', 'href' => url('/demandes')],
       ['key' => 'signalements', 'label' => 'Signalements', 'icon' => 'alert', 'href' => '#', 'badge' => '3'],
       ['key' => 'planning', 'label' => 'Planning / salles', 'icon' => 'building', 'href' => '#'],
     ],

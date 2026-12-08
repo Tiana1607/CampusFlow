@@ -66,4 +66,26 @@ class User
 
         return (int) $this->db->lastInsertId();
     }
+
+    public function updatePassword(int $id, string $motDePasseHash): void
+    {
+        $statement = $this->db->prepare(
+            'UPDATE users
+             SET mot_de_passe_hash = ?, updated_at = datetime(\'now\')
+             WHERE id = ?'
+        );
+
+        $statement->execute([$motDePasseHash, $id]);
+    }
+
+    public function markEmailVerified(int $id): void
+    {
+        $statement = $this->db->prepare(
+            'UPDATE users
+             SET email_verifie = 1, updated_at = datetime(\'now\')
+             WHERE id = ?'
+        );
+
+        $statement->execute([$id]);
+    }
 }

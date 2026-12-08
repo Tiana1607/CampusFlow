@@ -1,6 +1,9 @@
 <?php
 
 use app\controllers\AuthController;
+use app\controllers\EmailVerificationController;
+use app\controllers\MailboxController;
+use app\controllers\PasswordResetController;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\net\Router;
 
@@ -16,6 +19,13 @@ $router->group('', function (Router $router) {
 	$router->get('/inscription', [AuthController::class, 'showRegister']);
 	$router->post('/inscription', [AuthController::class, 'register']);
 	$router->get('/inscription-reussie', [AuthController::class, 'showRegisterSuccess']);
+	$router->get('/mot-de-passe-oublie', [PasswordResetController::class, 'showRequest']);
+	$router->post('/mot-de-passe-oublie', [PasswordResetController::class, 'sendLink']);
+	$router->get('/reinitialiser-mot-de-passe', [PasswordResetController::class, 'showReset']);
+	$router->post('/reinitialiser-mot-de-passe', [PasswordResetController::class, 'reset']);
+	$router->get('/verifier-email', [EmailVerificationController::class, 'verify']);
+	$router->get('/boite-mail', [MailboxController::class, 'index']);
+	$router->post('/boite-mail', [MailboxController::class, 'clear']);
 	$router->get('/espace-etudiant', [AuthController::class, 'dashboardEtudiant']);
 	$router->get('/espace-responsable', [AuthController::class, 'dashboardResponsable']);
 	$router->get('/espace-administrateur', [AuthController::class, 'dashboardAdmin']);

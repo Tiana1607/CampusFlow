@@ -43,6 +43,7 @@ $nonce = $nonce ?? '';
 
             <button type="submit" data-loading="Connexion...">Se connecter</button>
         </form>
+        <p><a href="<?= $escape(BASE_URL . '/mot-de-passe-oublie') ?>">Mot de passe oublié ?</a></p>
         <p>Pas encore de compte ? <a href="<?= $escape(BASE_URL . '/inscription') ?>">Créer un compte</a></p>
     </main>
 

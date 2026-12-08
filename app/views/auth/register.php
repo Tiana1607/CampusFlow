@@ -1,13 +1,5 @@
 <?php
-/**
- * Écran d'inscription.
- *
- * Variables fournies par AuthController :
- * - $error   : message d'erreur éventuel
- * - $old     : valeurs saisies à conserver
- * - $flashes : messages flash de session
- * - $csrf    : jeton CSRF
- */
+
 $error = $error ?? null;
 $old = $old ?? ['nom' => '', 'prenom' => '', 'email' => ''];
 $flashes = is_array($flashes ?? null) ? $flashes : [];

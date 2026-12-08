@@ -25,10 +25,7 @@ class User
         $this->db = $db;
     }
 
-    /**
-     * Recherche un compte pour la connexion, quel que soit son statut.
-     * Les comptes supprimés logiquement sont ignorés.
-     */
+    
     public function findByEmail(string $email): ?array
     {
         $statement = $this->db->prepare(
@@ -45,9 +42,7 @@ class User
         return $user === false ? null : $user;
     }
 
-    /**
-     * Utilisateur connecté : compte approuvé, actif et non supprimé.
-     */
+    
     public function findById(int $id): ?array
     {
         $statement = $this->db->prepare(
@@ -90,10 +85,7 @@ class User
         return $statement->fetchColumn() !== false;
     }
 
-    /**
-     * Inscription : compte en attente, inactif, rôle par défaut étudiant.
-     * L'administrateur attribue ensuite le rôle définitif.
-     */
+    
     public function createPending(string $nom, string $prenom, string $email, string $motDePasseHash): int
     {
         $statement = $this->db->prepare(

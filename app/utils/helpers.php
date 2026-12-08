@@ -2,18 +2,8 @@
 
 declare(strict_types=1);
 
-/**
- * Helpers communs aux vues CampusFlow.
- *
- * Ces fonctions sont chargées par app/config/bootstrap.php avant le rendu
- * des vues. Elles évitent de répéter l'échappement, la construction d'URL
- * et l'inclusion des partiels dans chaque template.
- */
-
 if (!function_exists('e')) {
-    /**
-     * Échappe une valeur pour un contexte HTML.
-     */
+    
     function e($value): string
     {
         return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -21,9 +11,7 @@ if (!function_exists('e')) {
 }
 
 if (!function_exists('url')) {
-    /**
-     * Construit une URL interne à partir de BASE_URL.
-     */
+    
     function url(string $path = ''): string
     {
         return rtrim(BASE_URL, '/') . '/' . ltrim($path, '/');
@@ -31,9 +19,7 @@ if (!function_exists('url')) {
 }
 
 if (!function_exists('asset')) {
-    /**
-     * Construit l'URL d'un fichier de public/assets.
-     */
+    
     function asset(string $path): string
     {
         return url('assets/' . ltrim($path, '/'));
@@ -41,9 +27,7 @@ if (!function_exists('asset')) {
 }
 
 if (!function_exists('csp_nonce')) {
-    /**
-     * Nonce CSP de la requête courante, utilisé sur les balises <script>.
-     */
+    
     function csp_nonce(): string
     {
         try {
@@ -57,9 +41,7 @@ if (!function_exists('csp_nonce')) {
 }
 
 if (!function_exists('icon')) {
-    /**
-     * Utilise une icône du sprite SVG (app/views/layouts/icons.php).
-     */
+    
     function icon(string $name, string $class = ''): string
     {
         $classes = 'icon' . ($class !== '' ? ' ' . $class : '');
@@ -69,11 +51,7 @@ if (!function_exists('icon')) {
 }
 
 if (!function_exists('partial')) {
-    /**
-     * Inclut un partiel de app/views/partials avec des variables locales.
-     *
-     * @param array<string, mixed> $data
-     */
+    
     function partial(string $name, array $data = []): void
     {
         $file = dirname(__DIR__) . '/views/partials/' . $name . '.php';
@@ -88,9 +66,7 @@ if (!function_exists('partial')) {
 }
 
 if (!function_exists('role_label')) {
-    /**
-     * Libellé lisible d'un rôle.
-     */
+    
     function role_label(string $role): string
     {
         $labels = [
@@ -104,9 +80,7 @@ if (!function_exists('role_label')) {
 }
 
 if (!function_exists('statut_label')) {
-    /**
-     * Libellé lisible du statut d'un compte.
-     */
+    
     function statut_label(string $statut): string
     {
         $labels = [
@@ -120,9 +94,7 @@ if (!function_exists('statut_label')) {
 }
 
 if (!function_exists('statut_badge')) {
-    /**
-     * Classe de badge associée au statut d'un compte.
-     */
+    
     function statut_badge(string $statut): string
     {
         $badges = [
@@ -136,9 +108,7 @@ if (!function_exists('statut_badge')) {
 }
 
 if (!function_exists('initials')) {
-    /**
-     * Initiales d'un utilisateur (ex. Miora Rasoa → MR).
-     */
+    
     function initials(string $prenom, string $nom): string
     {
         $first = function_exists('mb_substr') ? mb_substr(trim($prenom), 0, 1) : substr(trim($prenom), 0, 1);
@@ -149,13 +119,7 @@ if (!function_exists('initials')) {
 }
 
 if (!function_exists('flash_set')) {
-    /**
-     * Ajoute un message flash pour la prochaine page.
-     *
-     * @param string      $type    success|error|warning|info
-     * @param string      $message Texte du message
-     * @param string|null $label   Libellé personnalisé
-     */
+    
     function flash_set(string $type, string $message, ?string $label = null): void
     {
         if (!in_array($type, ['success', 'error', 'warning', 'info'], true)) {
@@ -175,9 +139,7 @@ if (!function_exists('flash_set')) {
 }
 
 if (!function_exists('date_fr')) {
-    /**
-     * Date longue en français (ex. lundi 7 décembre 2026).
-     */
+    
     function date_fr(?int $timestamp = null): string
     {
         $timestamp ??= time();
@@ -215,11 +177,7 @@ if (!function_exists('date_fr')) {
 }
 
 if (!function_exists('flash_take')) {
-    /**
-     * Récupère puis vide les messages flash de la session.
-     *
-     * @return array<int, array{type: string, label: ?string, message: string}>
-     */
+    
     function flash_take(): array
     {
         $messages = $_SESSION['_flash'] ?? [];
@@ -231,9 +189,7 @@ if (!function_exists('flash_take')) {
 }
 
 if (!function_exists('excerpt')) {
-    /**
-     * Extrait court d'un texte, sans balises HTML.
-     */
+    
     function excerpt(string $text, int $length = 160): string
     {
         $clean = preg_replace('/\s+/u', ' ', strip_tags($text));

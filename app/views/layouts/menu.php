@@ -1,11 +1,5 @@
 <?php
-/**
- * Menu latéral.
- *
- * Variables attendues :
- * - $user      : utilisateur connecté
- * - $activeNav : clé de l'entrée active (dashboard par défaut)
- */
+
 $role = (string) ($user['role'] ?? 'etudiant');
 $activeNav = $activeNav ?? 'dashboard';
 $notificationCount = (int) ($notificationCount ?? 0);
@@ -18,10 +12,10 @@ $dashboardUrls = [
 $dashboardUrl = $dashboardUrls[$role] ?? url('/');
 
 $pilotage = [
-    ['key' => 'dashboard', 'label' => 'Tableau de bord', 'icon' => 'home', 'href' => $dashboardUrl],
-    ['key' => 'annonces', 'label' => 'Annonces', 'icon' => 'megaphone', 'href' => $role === 'etudiant' ? url('/annonces') : ($role === 'responsable' ? url('/gestion-annonces') : '#')],
-    ['key' => 'evenements', 'label' => 'Événements', 'icon' => 'calendar', 'href' => in_array($role, ['etudiant', 'responsable'], true) ? url('/evenements') : '#'],
-    ['key' => 'emploi-du-temps', 'label' => 'Emploi du temps', 'icon' => 'clock', 'href' => '#'],
+  ['key' => 'dashboard', 'label' => 'Tableau de bord', 'icon' => 'home', 'href' => $dashboardUrl],
+  ['key' => 'annonces', 'label' => 'Annonces', 'icon' => 'megaphone', 'href' => $role === 'etudiant' ? url('/annonces') : ($role === 'responsable' ? url('/gestion-annonces') : '#')],
+  ['key' => 'evenements', 'label' => 'Événements', 'icon' => 'calendar', 'href' => in_array($role, ['etudiant', 'responsable'], true) ? url('/evenements') : '#'],
+  ['key' => 'emploi-du-temps', 'label' => 'Emploi du temps', 'icon' => 'clock', 'href' => url('/emploi-du-temps')],
 ];
 
 if ($role !== 'admin') {
@@ -42,8 +36,16 @@ $compte = [
     'badge' => $notificationCount > 0 ? (string) $notificationCount : null,
   ],
   ['key' => 'profil', 'label' => 'Profil', 'icon' => 'user', 'href' => url('/profil')],
-  ['key' => 'parametres', 'label' => 'Paramètres', 'icon' => 'settings', 'href' => '#'],
 ];
+
+if ($role === 'admin') {
+  $compte[] = [
+    'key' => 'parametres',
+    'label' => 'Paramètres',
+    'icon' => 'settings',
+    'href' => url('/parametres'),
+  ];
+}
 
 $groups = [
   ['title' => 'Pilotage', 'items' => $pilotage],
@@ -81,7 +83,7 @@ if ($role === 'admin') {
       ],
       ['key' => 'salles', 'label' => 'Salles & bâtiments', 'icon' => 'building', 'href' => url('/salles')],
       ['key' => 'signalements', 'label' => 'Signalements', 'icon' => 'alert', 'href' => '#', 'badge' => '3'],
-      ['key' => 'journal', 'label' => 'Journal d’activité', 'icon' => 'chart', 'href' => '#'],
+      ['key' => 'journal', 'label' => 'Journal d’activité', 'icon' => 'chart', 'href' => url('/journal')],
     ],
   ];
 }

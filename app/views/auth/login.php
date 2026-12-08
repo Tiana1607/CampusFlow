@@ -1,13 +1,5 @@
 <?php
-/**
- * Écran de connexion.
- *
- * Variables fournies par AuthController :
- * - $error   : message d'erreur éventuel
- * - $email   : adresse saisie
- * - $flashes : messages flash de session
- * - $csrf    : jeton CSRF
- */
+
 $error = $error ?? null;
 $notice = $notice ?? null;
 $email = (string) ($email ?? '');

@@ -1,12 +1,5 @@
 <?php
-/**
- * Compte en attente de validation.
- *
- * Variables fournies par AuthController :
- * - $email   : adresse saisie à l'inscription (facultative)
- * - $flashes : messages flash de session
- * - $csrf    : jeton CSRF
- */
+
 $email = (string) ($email ?? '');
 $flashes = is_array($flashes ?? null) ? $flashes : [];
 $pageTitle = 'Compte en attente';

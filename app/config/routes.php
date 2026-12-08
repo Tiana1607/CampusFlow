@@ -4,16 +4,12 @@ use app\controllers\AnnonceController;
 use app\controllers\AuthController;
 use app\controllers\DemandeCompteController;
 use app\controllers\EvenementController;
-use app\controllers\EmailVerificationController;
-use app\controllers\EvenementController;
-use app\controllers\MailboxController;
-use app\controllers\PasswordResetController;
-use app\middlewares\SecurityHeadersMiddleware;
+use app\controllers\NotificationController;
 use app\controllers\PasswordRequestController;
 use app\controllers\ProfileController;
 use app\controllers\SalleController;
-use app\controllers\NotificationController;
 use app\controllers\UserController;
+use app\middlewares\SecurityHeadersMiddleware;
 use flight\net\Router;
 
 $app->map('notFound', function () use ($app): void {
@@ -48,7 +44,6 @@ $router->group('', function (Router $router) {
 	$router->post('/evenements/@id/supprimer', [EvenementController::class, 'delete']);
 	$router->post('/evenements/@id/restaurer', [EvenementController::class, 'restore']);
 	$router->get('/evenements/@id', [EvenementController::class, 'show']);
-	$router->get('/evenements', [EvenementController::class, 'index']);
 	$router->get('/espace-responsable', [AuthController::class, 'dashboardResponsable']);
 	$router->get('/espace-administrateur', [AuthController::class, 'dashboardAdmin']);
 	$router->post('/deconnexion', [AuthController::class, 'logout']);

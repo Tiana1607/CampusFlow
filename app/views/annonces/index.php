@@ -84,7 +84,11 @@ ob_start();
             <article class="feed__item">
               <span class="feed__icon" aria-hidden="true"><?= icon('megaphone') ?></span>
               <div class="feed__body">
-                <h3 class="feed__title"><?= e((string) ($annonce['titre'] ?? '')) ?></h3>
+                <h3 class="feed__title">
+                  <a href="<?= e(url('/annonces/' . (int) ($annonce['id'] ?? 0))) ?>">
+                    <?= e((string) ($annonce['titre'] ?? '')) ?>
+                  </a>
+                </h3>
                 <p class="feed__meta">
                   <?php if ($publishedAt !== false): ?>
                     <time datetime="<?= e($iso) ?>"><?= e(date_fr($publishedAt)) ?></time>

@@ -1,7 +1,9 @@
 <?php
 
+use app\controllers\AnnonceController;
 use app\controllers\AuthController;
 use app\controllers\EmailVerificationController;
+use app\controllers\EvenementController;
 use app\controllers\MailboxController;
 use app\controllers\PasswordResetController;
 use app\middlewares\SecurityHeadersMiddleware;
@@ -27,6 +29,8 @@ $router->group('', function (Router $router) {
 	$router->get('/boite-mail', [MailboxController::class, 'index']);
 	$router->post('/boite-mail', [MailboxController::class, 'clear']);
 	$router->get('/espace-etudiant', [AuthController::class, 'dashboardEtudiant']);
+	$router->get('/annonces', [AnnonceController::class, 'index']);
+	$router->get('/evenements', [EvenementController::class, 'index']);
 	$router->get('/espace-responsable', [AuthController::class, 'dashboardResponsable']);
 	$router->get('/espace-administrateur', [AuthController::class, 'dashboardAdmin']);
 	$router->post('/deconnexion', [AuthController::class, 'logout']);

@@ -170,6 +170,61 @@ class EvenementController
         $this->renderForm($user, $this->valuesFromEvent($evenement), null, (int) $evenement['id']);
     }
 
+    public function create(): void
+    {
+        $user = $this->requireResponsable();
+
+        if ($user === null) {
+            return;
+        }
+
+        $this->renderForm($user, [
+            'titre' => '',
+            'description' => '',
+            'date_debut' => '',
+            'date_fin' => '',
+            'lieu' => '',
+            'capacite' => '',
+        ], null, 0);
+    }
+
+    public function store(): void
+    {
+        $user = $this->requireResponsable();
+
+        if ($user === null) {
+            return;
+        }
+
+        $values = $this->postedValues();
+
+        if (!$this->csrfValid()) {
+            Session::remove('_csrf');
+            $this->renderForm($user, $values, 'Votre session a expiré. Merci de réessayer.', 0);
+            return;
+        }
+
+        $dates = $this->validateValues($values);
+
+        if (is_string($dates)) {
+            $this->renderForm($user, $values, $dates, 0);
+            return;
+        }
+
+        $evenementId = $this->evenements->createPublishedByCreator(
+            (int) $user['id'],
+            $values['titre'],
+            $values['description'],
+            $dates['date_debut'],
+            $dates['date_fin'],
+            $values['lieu'],
+            (int) $values['capacite']
+        );
+
+        Session::flash('success', 'Événement créé et publié.');
+        $this->app->redirect(BASE_URL . '/evenements/' . $evenementId);
+    }
+
     public function update(string $id): void
     {
         $user = $this->requireResponsable();

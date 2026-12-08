@@ -1,32 +1,38 @@
 <?php
 /**
- * Modification d'un événement publié par son créateur.
+ * Formulaire de création ou modification d'un événement.
  *
  * Variables fournies par EvenementController :
  * - $user, $evenementId, $values, $formError, $csrf
  */
 $values = is_array($values ?? null) ? $values : [];
 $evenementId = max(0, (int) ($evenementId ?? 0));
+$editing = $evenementId > 0;
 $formError = is_string($formError ?? null) ? $formError : '';
 $csrf = is_string($csrf ?? null) ? $csrf : '';
-$pageTitle = 'Modifier un événement';
+$pageTitle = $editing ? 'Modifier un événement' : 'Créer un événement';
+$formAction = $editing
+    ? url('/evenements/' . $evenementId . '/modifier')
+    : url('/evenements/nouveau');
 $activeNav = 'evenements';
 $breadcrumbs = [
     ['label' => 'Tableau de bord', 'href' => url('/espace-responsable')],
     ['label' => 'Événements', 'href' => url('/evenements')],
-    ['label' => 'Modifier un événement'],
+    ['label' => $pageTitle],
 ];
 
 ob_start();
 ?>
 <div class="page-head">
   <div class="page-head__titles">
-    <h1 class="page-title">Modifier l’événement</h1>
-    <p class="muted">Les étudiants inscrits seront avertis si les informations changent.</p>
+    <h1 class="page-title"><?= e($pageTitle) ?></h1>
+    <?php if ($editing): ?>
+      <p class="muted">Les étudiants inscrits seront avertis si les informations changent.</p>
+    <?php endif; ?>
   </div>
   <div class="page-head__actions">
-    <a class="btn btn--secondary" href="<?= e(url('/evenements/' . $evenementId)) ?>">
-      <?= icon('chevron-left') ?> Retour au détail
+    <a class="btn btn--secondary" href="<?= e($editing ? url('/evenements/' . $evenementId) : url('/evenements')) ?>">
+      <?= icon('chevron-left') ?> <?= $editing ? 'Retour au détail' : 'Retour aux événements' ?>
     </a>
   </div>
 </div>
@@ -46,7 +52,7 @@ ob_start();
       </div>
     <?php endif; ?>
 
-    <form class="announcement-form" method="post" action="<?= e(url('/evenements/' . $evenementId . '/modifier')) ?>" data-once>
+    <form class="announcement-form" method="post" action="<?= e($formAction) ?>" data-once>
       <input type="hidden" name="_token" value="<?= e($csrf) ?>">
 
       <div class="form-field">
@@ -86,7 +92,7 @@ ob_start();
 
       <div class="profile-form__actions">
         <button class="btn btn--primary" type="submit" data-loading="Enregistrement...">
-          <?= icon('check') ?> Enregistrer les modifications
+          <?= icon('check') ?> <?= $editing ? 'Enregistrer les modifications' : 'Créer l’événement' ?>
         </button>
       </div>
     </form>

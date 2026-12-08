@@ -30,8 +30,9 @@ $total = (int) ($total ?? count($evenements));
 
 $pageTitle = 'Événements';
 $activeNav = 'evenements';
+$isResponsable = ($user['role'] ?? '') === 'responsable';
 $breadcrumbs = [
-    ['label' => 'Tableau de bord', 'href' => url('/espace-etudiant')],
+    ['label' => 'Tableau de bord', 'href' => url($isResponsable ? '/espace-responsable' : '/espace-etudiant')],
     ['label' => 'Événements'],
 ];
 
@@ -65,6 +66,13 @@ ob_start();
   <div class="page-head__titles">
     <h1 class="page-title">Événements</h1>
   </div>
+  <?php if ($isResponsable): ?>
+    <div class="page-head__actions">
+      <a class="btn btn--primary" href="<?= e(url('/evenements/nouveau')) ?>">
+        <?= icon('plus') ?> Créer un événement
+      </a>
+    </div>
+  <?php endif; ?>
 </div>
 
 <div class="stack">

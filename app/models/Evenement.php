@@ -154,6 +154,34 @@ class Evenement
         return is_array($evenement) ? $evenement : null;
     }
 
+    public function createPublishedByCreator(
+        int $createurId,
+        string $titre,
+        string $description,
+        string $dateDebut,
+        string $dateFin,
+        string $lieu,
+        int $capacite
+    ): int {
+        $statement = $this->db->prepare(
+            "INSERT INTO evenements (
+                 titre, description, date_debut, date_fin, lieu, capacite, statut, createur_id
+             ) VALUES (
+                 :titre, :description, :date_debut, :date_fin, :lieu, :capacite, 'publie', :createur_id
+             )"
+        );
+        $statement->bindValue(':titre', $titre, PDO::PARAM_STR);
+        $statement->bindValue(':description', $description, PDO::PARAM_STR);
+        $statement->bindValue(':date_debut', $dateDebut, PDO::PARAM_STR);
+        $statement->bindValue(':date_fin', $dateFin, PDO::PARAM_STR);
+        $statement->bindValue(':lieu', $lieu, PDO::PARAM_STR);
+        $statement->bindValue(':capacite', $capacite, PDO::PARAM_INT);
+        $statement->bindValue(':createur_id', $createurId, PDO::PARAM_INT);
+        $statement->execute();
+
+        return (int) $this->db->lastInsertId();
+    }
+
     public function updatePublishedByCreator(
         int $id,
         int $createurId,

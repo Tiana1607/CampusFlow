@@ -17,7 +17,6 @@ $capacite = max(0, (int) ($evenement['capacite'] ?? 0));
 $inscrits = max(0, (int) ($evenement['inscrits'] ?? 0));
 $placesRestantes = max(0, (int) ($evenement['places_restantes'] ?? $capacite - $inscrits));
 $canManage = (bool) ($canManage ?? false);
-$csrf = is_string($csrf ?? null) ? $csrf : '';
 $pageTitle = $titre !== '' ? $titre : 'Détail de l’événement';
 $activeNav = 'evenements';
 $breadcrumbs = [
@@ -41,9 +40,6 @@ ob_start();
       <a class="btn btn--secondary" href="<?= e(url('/evenements/' . (int) ($evenement['id'] ?? 0) . '/modifier')) ?>">
         <?= icon('edit') ?> Modifier
       </a>
-      <button class="btn btn--danger" type="button" data-modal-open>
-        <?= icon('x') ?> Annuler l’événement
-      </button>
     <?php endif; ?>
   </div>
 </div>
@@ -121,16 +117,6 @@ ob_start();
       <?php endif; ?>
     </div>
   </section>
-<?php endif; ?>
-<?php if ($canManage): ?>
-  <?php partial('confirm_modal', [
-      'id' => 'confirmModal',
-      'title' => 'Annuler cet événement ?',
-      'text' => 'Les étudiants inscrits seront avertis de l’annulation.',
-      'confirmLabel' => 'Annuler l’événement',
-      'action' => url('/evenements/' . (int) ($evenement['id'] ?? 0) . '/annuler'),
-      'csrf' => $csrf,
-  ]); ?>
 <?php endif; ?>
 <?php
 $content = ob_get_clean();

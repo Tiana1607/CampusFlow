@@ -15,6 +15,8 @@ class EvenementController
 
     private const STATUTS = ['tous', 'publie', 'annule', 'termine'];
 
+    private const STATUTS_GESTION = ['brouillon', 'publie', 'annule', 'termine'];
+
     private const PERIODES = ['toutes', 'avenir', 'passes'];
 
     private const TRIS = ['prochain', 'recent'];
@@ -49,6 +51,25 @@ class EvenementController
         }
 
         $query = $this->app->request()->query;
+        $requestedMode = $query->mode ?? '';
+        $mode = $user['role'] === 'responsable'
+            && is_string($requestedMode)
+            && in_array($requestedMode, ['gestion', 'corbeille'], true)
+                ? $requestedMode
+                : 'liste';
+
+        if ($mode !== 'liste') {
+            $this->app->render('evenements/index', [
+                'user' => $user,
+                'evenements' => $mode === 'corbeille'
+                    ? $this->evenements->findDeletedByCreator((int) $user['id'])
+                    : $this->evenements->findByCreator((int) $user['id']),
+                'mode' => $mode,
+                'csrf' => Session::csrfToken(),
+                'flashes' => Session::flashes(),
+            ]);
+            return;
+        }
 
         $recherche = trim((string) ($query->recherche ?? ''));
 
@@ -102,6 +123,9 @@ class EvenementController
             'page' => $page,
             'pages' => $pages,
             'total' => $total,
+            'mode' => 'liste',
+            'csrf' => Session::csrfToken(),
+            'flashes' => Session::flashes(),
         ]);
     }
 
@@ -148,7 +172,6 @@ class EvenementController
             'canManage' => $user['role'] === 'responsable'
                 && (int) $evenement['createur_id'] === (int) $user['id']
                 && $evenement['statut'] === 'publie',
-            'csrf' => Session::csrfToken(),
             'flashes' => Session::flashes(),
         ]);
     }
@@ -161,7 +184,7 @@ class EvenementController
             return;
         }
 
-        $evenement = $this->findEditable($id, (int) $user['id']);
+        $evenement = $this->findManageable($id, (int) $user['id']);
 
         if ($evenement === null) {
             return;
@@ -185,6 +208,7 @@ class EvenementController
             'date_fin' => '',
             'lieu' => '',
             'capacite' => '',
+            'statut' => 'publie',
         ], null, 0);
     }
 
@@ -211,18 +235,28 @@ class EvenementController
             return;
         }
 
-        $evenementId = $this->evenements->createPublishedByCreator(
+        $evenementId = $this->evenements->createByCreator(
             (int) $user['id'],
             $values['titre'],
             $values['description'],
             $dates['date_debut'],
             $dates['date_fin'],
             $values['lieu'],
-            (int) $values['capacite']
+            (int) $values['capacite'],
+            $values['statut']
         );
 
-        Session::flash('success', 'Événement créé et publié.');
-        $this->app->redirect(BASE_URL . '/evenements/' . $evenementId);
+        $statusLabels = [
+            'brouillon' => 'en brouillon',
+            'publie' => 'et publié',
+            'annule' => 'avec le statut annulé',
+            'termine' => 'avec le statut terminé',
+        ];
+        Session::flash('success', 'Événement créé ' . $statusLabels[$values['statut']] . '.');
+        $destination = $values['statut'] === 'brouillon'
+            ? '/evenements?mode=gestion'
+            : '/evenements/' . $evenementId;
+        $this->app->redirect(BASE_URL . $destination);
     }
 
     public function update(string $id): void
@@ -233,7 +267,7 @@ class EvenementController
             return;
         }
 
-        $evenement = $this->findEditable($id, (int) $user['id']);
+        $evenement = $this->findManageable($id, (int) $user['id']);
 
         if ($evenement === null) {
             return;
@@ -255,14 +289,16 @@ class EvenementController
         }
 
         $capacite = (int) $values['capacite'];
+        $statusChanged = (string) $evenement['statut'] !== $values['statut'];
         $changed = (string) $evenement['titre'] !== $values['titre']
             || (string) ($evenement['description'] ?? '') !== $values['description']
             || (string) $evenement['date_debut'] !== $dates['date_debut']
             || (string) $evenement['date_fin'] !== $dates['date_fin']
             || (string) $evenement['lieu'] !== $values['lieu']
-            || (int) $evenement['capacite'] !== $capacite;
+            || (int) $evenement['capacite'] !== $capacite
+            || $statusChanged;
 
-        if (!$this->evenements->updatePublishedByCreator(
+        if (!$this->evenements->updateByCreator(
             (int) $evenement['id'],
             (int) $user['id'],
             $values['titre'],
@@ -270,27 +306,34 @@ class EvenementController
             $dates['date_debut'],
             $dates['date_fin'],
             $values['lieu'],
-            $capacite
+            $capacite,
+            $values['statut']
         )) {
             $this->renderForm($user, $values, 'Cet événement n’a pas pu être modifié.', (int) $evenement['id']);
             return;
         }
 
         if ($changed) {
+            $message = $statusChanged
+                ? $this->statusNotificationMessage($values['titre'], $values['statut'])
+                : 'L’événement « ' . $values['titre'] . ' » a été modifié.';
+            $lien = $values['statut'] === 'brouillon'
+                ? '/evenements'
+                : '/evenements/' . (int) $evenement['id'];
             $notified = $this->notifications->notifyEventParticipants(
                 (int) $evenement['id'],
-                'L’événement « ' . $values['titre'] . ' » a été modifié.',
-                '/evenements/' . (int) $evenement['id']
+                $message,
+                $lien
             );
             Session::flash('success', 'Événement modifié. ' . $notified . ' inscrit' . ($notified === 1 ? '' : 's') . ' notifié' . ($notified === 1 ? '' : 's') . '.');
         } else {
             Session::flash('info', 'Aucune modification détectée.');
         }
 
-        $this->app->redirect(BASE_URL . '/evenements/' . (int) $evenement['id']);
+        $this->app->redirect(BASE_URL . '/evenements?mode=gestion');
     }
 
-    public function cancel(string $id): void
+    public function delete(string $id): void
     {
         $user = $this->requireResponsable();
 
@@ -298,7 +341,7 @@ class EvenementController
             return;
         }
 
-        $evenement = $this->findEditable($id, (int) $user['id']);
+        $evenement = $this->findManageable($id, (int) $user['id']);
 
         if ($evenement === null) {
             return;
@@ -307,24 +350,47 @@ class EvenementController
         if (!$this->csrfValid()) {
             Session::remove('_csrf');
             Session::flash('error', 'Votre session a expiré. Merci de réessayer.');
-            $this->app->redirect(BASE_URL . '/evenements/' . (int) $evenement['id']);
+            $this->app->redirect(BASE_URL . '/evenements?mode=gestion');
             return;
         }
 
-        if (!$this->evenements->cancelPublishedByCreator((int) $evenement['id'], (int) $user['id'])) {
-            Session::flash('error', 'Cet événement n’a pas pu être annulé.');
-            $this->app->redirect(BASE_URL . '/evenements/' . (int) $evenement['id']);
+        if (!$this->evenements->softDeleteByCreator((int) $evenement['id'], (int) $user['id'])) {
+            Session::flash('error', 'Cet événement n’a pas pu être déplacé dans la corbeille.');
+            $this->app->redirect(BASE_URL . '/evenements?mode=gestion');
             return;
         }
 
-        $notified = $this->notifications->notifyEventParticipants(
-            (int) $evenement['id'],
-            'L’événement « ' . $evenement['titre'] . ' » a été annulé.',
-            '/evenements/' . (int) $evenement['id']
-        );
-        Session::flash('success', 'Événement annulé. ' . $notified . ' inscrit' . ($notified === 1 ? '' : 's') . ' notifié' . ($notified === 1 ? '' : 's') . '.');
+        Session::flash('success', 'Événement déplacé dans la corbeille.');
+        $this->app->redirect(BASE_URL . '/evenements?mode=gestion');
+    }
 
-        $this->app->redirect(BASE_URL . '/evenements/' . (int) $evenement['id']);
+    public function restore(string $id): void
+    {
+        $user = $this->requireResponsable();
+
+        if ($user === null) {
+            return;
+        }
+
+        if (!ctype_digit($id) || (int) $id < 1) {
+            $this->notFound();
+            return;
+        }
+
+        if (!$this->csrfValid()) {
+            Session::remove('_csrf');
+            Session::flash('error', 'Votre session a expiré. Merci de réessayer.');
+            $this->app->redirect(BASE_URL . '/evenements?mode=corbeille');
+            return;
+        }
+
+        if (!$this->evenements->restoreByCreator((int) $id, (int) $user['id'])) {
+            $this->notFound();
+            return;
+        }
+
+        Session::flash('success', 'Événement restauré.');
+        $this->app->redirect(BASE_URL . '/evenements?mode=corbeille');
     }
 
     private function requireResponsable(): ?array
@@ -345,14 +411,14 @@ class EvenementController
         return $user;
     }
 
-    private function findEditable(string $id, int $createurId): ?array
+    private function findManageable(string $id, int $createurId): ?array
     {
         if (!ctype_digit($id) || (int) $id < 1) {
             $this->notFound();
             return null;
         }
 
-        $evenement = $this->evenements->findEditableByCreator((int) $id, $createurId);
+        $evenement = $this->evenements->findManageableByCreator((int) $id, $createurId);
 
         if ($evenement === null) {
             $this->notFound();
@@ -366,7 +432,7 @@ class EvenementController
         $data = $this->app->request()->data;
         $values = [];
 
-        foreach (['titre', 'description', 'date_debut', 'date_fin', 'lieu', 'capacite'] as $field) {
+        foreach (['titre', 'description', 'date_debut', 'date_fin', 'lieu', 'capacite', 'statut'] as $field) {
             $value = $data->{$field} ?? '';
             $values[$field] = is_string($value) ? trim($value) : '';
         }
@@ -392,6 +458,10 @@ class EvenementController
             return 'La description ne doit pas dépasser 5 000 caractères.';
         }
 
+        if (!in_array($values['statut'], self::STATUTS_GESTION, true)) {
+            return 'Veuillez choisir un statut valide.';
+        }
+
         $dateDebut = $this->storageDateTime($values['date_debut']);
         $dateFin = $this->storageDateTime($values['date_fin']);
 
@@ -411,6 +481,18 @@ class EvenementController
             'date_debut' => $dateDebut,
             'date_fin' => $dateFin,
         ];
+    }
+
+    private function statusNotificationMessage(string $titre, string $statut): string
+    {
+        $statusMessages = [
+            'brouillon' => 'a été déplacé en brouillon.',
+            'publie' => 'est maintenant publié.',
+            'annule' => 'a été annulé.',
+            'termine' => 'est terminé.',
+        ];
+
+        return 'L’événement « ' . $titre . ' » ' . ($statusMessages[$statut] ?? 'a été modifié.');
     }
 
     private function storageDateTime(string $value): ?string
@@ -438,6 +520,7 @@ class EvenementController
             'date_fin' => date('Y-m-d\TH:i', strtotime((string) $evenement['date_fin'])),
             'lieu' => (string) $evenement['lieu'],
             'capacite' => (string) $evenement['capacite'],
+            'statut' => (string) $evenement['statut'],
         ];
     }
 

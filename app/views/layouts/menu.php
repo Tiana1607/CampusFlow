@@ -53,7 +53,6 @@ if ($role === 'responsable') {
   $groups[] = [
     'title' => 'Gestion',
     'items' => [
-      ['key' => 'gestion-evenements', 'label' => 'Gestion événements', 'icon' => 'calendar', 'href' => '#'],
       ['key' => 'demandes', 'label' => 'Demandes', 'icon' => 'file', 'href' => '#', 'badge' => '5'],
       ['key' => 'signalements', 'label' => 'Signalements', 'icon' => 'alert', 'href' => '#', 'badge' => '3'],
       ['key' => 'planning', 'label' => 'Planning / salles', 'icon' => 'building', 'href' => '#'],

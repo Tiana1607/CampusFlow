@@ -130,20 +130,63 @@ class Evenement
     }
 
     /**
-     * Retourne un événement publié modifiable par son créateur.
+     * Événements non supprimés créés par un responsable.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function findByCreator(int $createurId): array
+    {
+        $statement = $this->db->prepare(
+            'SELECT e.id, e.titre, e.description, e.date_debut, e.date_fin, e.lieu,
+                    e.capacite, e.statut,
+                    (SELECT COUNT(*) FROM inscriptions i WHERE i.evenement_id = e.id) AS inscrits
+             FROM evenements e
+             WHERE e.createur_id = :createur_id
+               AND e.deleted_at IS NULL
+             ORDER BY e.date_debut DESC, e.id DESC'
+        );
+        $statement->bindValue(':createur_id', $createurId, PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Événements supprimés créés par un responsable.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function findDeletedByCreator(int $createurId): array
+    {
+        $statement = $this->db->prepare(
+            'SELECT e.id, e.titre, e.description, e.date_debut, e.date_fin, e.lieu,
+                    e.capacite, e.statut, e.deleted_at,
+                    (SELECT COUNT(*) FROM inscriptions i WHERE i.evenement_id = e.id) AS inscrits
+             FROM evenements e
+             WHERE e.createur_id = :createur_id
+               AND e.deleted_at IS NOT NULL
+             ORDER BY e.deleted_at DESC, e.id DESC'
+        );
+        $statement->bindValue(':createur_id', $createurId, PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Retourne un événement actif appartenant à son créateur.
      *
      * @return array<string, mixed>|null
      */
-    public function findEditableByCreator(int $id, int $createurId): ?array
+    public function findManageableByCreator(int $id, int $createurId): ?array
     {
         $statement = $this->db->prepare(
-            "SELECT id, titre, description, date_debut, date_fin, lieu, capacite, statut
+            'SELECT id, titre, description, date_debut, date_fin, lieu, capacite, statut
              FROM evenements
              WHERE id = :id
                AND createur_id = :createur_id
-               AND statut = 'publie'
                AND deleted_at IS NULL
-             LIMIT 1"
+             LIMIT 1'
         );
         $statement->bindValue(':id', $id, PDO::PARAM_INT);
         $statement->bindValue(':createur_id', $createurId, PDO::PARAM_INT);
@@ -154,20 +197,21 @@ class Evenement
         return is_array($evenement) ? $evenement : null;
     }
 
-    public function createPublishedByCreator(
+    public function createByCreator(
         int $createurId,
         string $titre,
         string $description,
         string $dateDebut,
         string $dateFin,
         string $lieu,
-        int $capacite
+        int $capacite,
+        string $statut
     ): int {
         $statement = $this->db->prepare(
             "INSERT INTO evenements (
                  titre, description, date_debut, date_fin, lieu, capacite, statut, createur_id
              ) VALUES (
-                 :titre, :description, :date_debut, :date_fin, :lieu, :capacite, 'publie', :createur_id
+                 :titre, :description, :date_debut, :date_fin, :lieu, :capacite, :statut, :createur_id
              )"
         );
         $statement->bindValue(':titre', $titre, PDO::PARAM_STR);
@@ -176,13 +220,48 @@ class Evenement
         $statement->bindValue(':date_fin', $dateFin, PDO::PARAM_STR);
         $statement->bindValue(':lieu', $lieu, PDO::PARAM_STR);
         $statement->bindValue(':capacite', $capacite, PDO::PARAM_INT);
+        $statement->bindValue(':statut', $statut, PDO::PARAM_STR);
         $statement->bindValue(':createur_id', $createurId, PDO::PARAM_INT);
         $statement->execute();
 
         return (int) $this->db->lastInsertId();
     }
 
-    public function updatePublishedByCreator(
+    public function softDeleteByCreator(int $id, int $createurId): bool
+    {
+        $statement = $this->db->prepare(
+            "UPDATE evenements
+             SET deleted_at = datetime('now'),
+                 updated_at = datetime('now')
+             WHERE id = :id
+               AND createur_id = :createur_id
+               AND deleted_at IS NULL"
+        );
+        $statement->bindValue(':id', $id, PDO::PARAM_INT);
+        $statement->bindValue(':createur_id', $createurId, PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->rowCount() > 0;
+    }
+
+    public function restoreByCreator(int $id, int $createurId): bool
+    {
+        $statement = $this->db->prepare(
+            "UPDATE evenements
+             SET deleted_at = NULL,
+                 updated_at = datetime('now')
+             WHERE id = :id
+               AND createur_id = :createur_id
+               AND deleted_at IS NOT NULL"
+        );
+        $statement->bindValue(':id', $id, PDO::PARAM_INT);
+        $statement->bindValue(':createur_id', $createurId, PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->rowCount() > 0;
+    }
+
+    public function updateByCreator(
         int $id,
         int $createurId,
         string $titre,
@@ -190,7 +269,8 @@ class Evenement
         string $dateDebut,
         string $dateFin,
         string $lieu,
-        int $capacite
+        int $capacite,
+        string $statut
     ): bool {
         $statement = $this->db->prepare(
             "UPDATE evenements
@@ -200,10 +280,10 @@ class Evenement
                  date_fin = :date_fin,
                  lieu = :lieu,
                  capacite = :capacite,
+                 statut = :statut,
                  updated_at = datetime('now')
              WHERE id = :id
                AND createur_id = :createur_id
-               AND statut = 'publie'
                AND deleted_at IS NULL"
         );
         $statement->bindValue(':titre', $titre, PDO::PARAM_STR);
@@ -212,24 +292,7 @@ class Evenement
         $statement->bindValue(':date_fin', $dateFin, PDO::PARAM_STR);
         $statement->bindValue(':lieu', $lieu, PDO::PARAM_STR);
         $statement->bindValue(':capacite', $capacite, PDO::PARAM_INT);
-        $statement->bindValue(':id', $id, PDO::PARAM_INT);
-        $statement->bindValue(':createur_id', $createurId, PDO::PARAM_INT);
-        $statement->execute();
-
-        return $statement->rowCount() > 0;
-    }
-
-    public function cancelPublishedByCreator(int $id, int $createurId): bool
-    {
-        $statement = $this->db->prepare(
-            "UPDATE evenements
-             SET statut = 'annule',
-                 updated_at = datetime('now')
-             WHERE id = :id
-               AND createur_id = :createur_id
-               AND statut = 'publie'
-               AND deleted_at IS NULL"
-        );
+        $statement->bindValue(':statut', $statut, PDO::PARAM_STR);
         $statement->bindValue(':id', $id, PDO::PARAM_INT);
         $statement->bindValue(':createur_id', $createurId, PDO::PARAM_INT);
         $statement->execute();

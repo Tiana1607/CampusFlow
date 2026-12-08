@@ -1,6 +1,6 @@
 <?php
 /**
- * Liste des événements visibles (étudiant).
+ * Liste des événements visibles ou espace de gestion pour les responsables.
  *
  * Variables fournies par EvenementController :
  * - $user, $evenements, $recherche, $statut, $periode, $tri, $page, $pages, $total
@@ -27,14 +27,26 @@ if (!in_array($tri, ['prochain', 'recent'], true)) {
 $page = max(1, (int) ($page ?? 1));
 $pages = max(1, (int) ($pages ?? 1));
 $total = (int) ($total ?? count($evenements));
+$mode = is_string($mode ?? null) ? $mode : 'liste';
+$modeGestion = $mode === 'gestion';
+$corbeille = $mode === 'corbeille';
+$csrf = is_string($csrf ?? null) ? $csrf : '';
 
-$pageTitle = 'Événements';
+$pageTitle = $corbeille ? 'Corbeille des événements' : ($modeGestion ? 'Gestion des événements' : 'Événements');
 $activeNav = 'evenements';
 $isResponsable = ($user['role'] ?? '') === 'responsable';
 $breadcrumbs = [
     ['label' => 'Tableau de bord', 'href' => url($isResponsable ? '/espace-responsable' : '/espace-etudiant')],
-    ['label' => 'Événements'],
 ];
+if ($modeGestion || $corbeille) {
+    $breadcrumbs[] = ['label' => 'Événements', 'href' => url('/evenements')];
+    $breadcrumbs[] = ['label' => 'Gestion des événements', 'href' => url('/evenements?mode=gestion')];
+    if ($corbeille) {
+        $breadcrumbs[] = ['label' => 'Corbeille'];
+    }
+} else {
+    $breadcrumbs[] = ['label' => 'Événements'];
+}
 
 $queryConservee = ['tri' => $tri];
 if ($recherche !== '') {
@@ -50,6 +62,7 @@ if ($periode !== 'toutes') {
 $filtresActifs = $recherche !== '' || $statut !== 'tous' || $periode !== 'toutes';
 
 $statuts = [
+    'brouillon' => ['label' => 'Brouillon', 'class' => 'badge--neutral'],
     'publie' => ['label' => 'Publié', 'class' => 'badge--success'],
     'annule' => ['label' => 'Annulé', 'class' => 'badge--danger'],
     'termine' => ['label' => 'Terminé', 'class' => 'badge--neutral'],
@@ -64,18 +77,42 @@ ob_start();
 ?>
 <div class="page-head">
   <div class="page-head__titles">
-    <h1 class="page-title">Événements</h1>
+    <h1 class="page-title"><?= e($pageTitle) ?></h1>
+    <p class="muted">
+      <?php if ($corbeille): ?>
+        Les événements supprimés peuvent être restaurés.
+      <?php elseif ($modeGestion): ?>
+        Gérez le statut, les détails et la suppression de vos événements.
+      <?php endif; ?>
+    </p>
   </div>
-  <?php if ($isResponsable): ?>
+  <?php if ($corbeille || $modeGestion || $isResponsable): ?>
     <div class="page-head__actions">
-      <a class="btn btn--primary" href="<?= e(url('/evenements/nouveau')) ?>">
-        <?= icon('plus') ?> Créer un événement
+    <?php if ($corbeille): ?>
+      <a class="btn btn--secondary" href="<?= e(url('/evenements?mode=gestion')) ?>">
+        <?= icon('chevron-left') ?> Retour à la gestion
       </a>
+    <?php elseif ($modeGestion): ?>
+      <a class="btn btn--secondary" href="<?= e(url('/evenements')) ?>">
+        <?= icon('chevron-left') ?> Terminer la gestion
+      </a>
+      <a class="btn btn--secondary" href="<?= e(url('/evenements?mode=corbeille')) ?>">
+        <?= icon('trash') ?> Corbeille
+      </a>
+      <a class="btn btn--primary" href="<?= e(url('/evenements/nouveau')) ?>">
+        <?= icon('plus') ?> Nouvel événement
+      </a>
+    <?php elseif ($isResponsable): ?>
+      <a class="btn btn--primary" href="<?= e(url('/evenements?mode=gestion')) ?>">
+        <?= icon('edit') ?> Gérer les événements
+      </a>
+    <?php endif; ?>
     </div>
   <?php endif; ?>
 </div>
 
 <div class="stack">
+  <?php if (!$modeGestion && !$corbeille): ?>
   <form class="toolbar" method="get" action="<?= e(url('/evenements')) ?>" role="search">
     <label class="search search--toolbar toolbar__search">
       <?= icon('search') ?>
@@ -108,23 +145,36 @@ ob_start();
       <button class="btn btn--primary btn--sm" type="submit"><?= icon('filter') ?> Appliquer</button>
     </div>
   </form>
+  <?php endif; ?>
 
   <?php if ($evenements === []): ?>
     <?php partial('empty_state', [
         'icon' => 'calendar',
-        'title' => $filtresActifs ? 'Aucun événement trouvé' : 'Aucun événement pour le moment',
-        'text' => $filtresActifs
-            ? 'Essayez un autre mot-clé ou modifiez les filtres.'
-            : 'Les événements publiés apparaîtront ici.',
-        'action' => $filtresActifs
-            ? ['label' => 'Réinitialiser les filtres', 'href' => url('/evenements'), 'icon' => 'x', 'class' => 'btn--soft']
-            : null,
+        'title' => $corbeille
+            ? 'La corbeille est vide'
+            : ($modeGestion
+                ? 'Aucun événement à gérer'
+                : ($filtresActifs ? 'Aucun événement trouvé' : 'Aucun événement pour le moment')),
+        'text' => $corbeille
+            ? 'Les événements supprimés apparaîtront ici.'
+            : ($modeGestion
+                ? 'Créez un événement pour le publier sur le campus.'
+                : ($filtresActifs
+                    ? 'Essayez un autre mot-clé ou modifiez les filtres.'
+                    : 'Les événements publiés apparaîtront ici.')),
+        'action' => $modeGestion
+            ? ['label' => 'Nouvel événement', 'href' => url('/evenements/nouveau'), 'icon' => 'plus', 'class' => 'btn--primary']
+            : ($filtresActifs && !$corbeille
+                ? ['label' => 'Réinitialiser les filtres', 'href' => url('/evenements'), 'icon' => 'x', 'class' => 'btn--soft']
+                : null),
     ]); ?>
   <?php else: ?>
     <section class="card" aria-labelledby="evenements-titre">
       <div class="card__head">
         <div>
-          <h2 class="card__title" id="evenements-titre">Liste des événements</h2>
+          <h2 class="card__title" id="evenements-titre">
+            <?= $corbeille ? 'Événements supprimés' : ($modeGestion ? 'Mes événements à gérer' : 'Liste des événements') ?>
+          </h2>
           <p class="card__sub"><?= (int) $total ?> événement<?= $total > 1 ? 's' : '' ?></p>
         </div>
       </div>
@@ -143,6 +193,8 @@ ob_start();
             $iso = $debut !== false ? date('c', $debut) : '';
             $inscrits = (int) ($evenement['inscrits'] ?? 0);
             $capacite = (int) ($evenement['capacite'] ?? 0);
+            $dateSuppression = (string) ($evenement['deleted_at'] ?? '');
+            $deletedAt = $dateSuppression !== '' ? strtotime($dateSuppression) : false;
             $complet = $capacite > 0 && $inscrits >= $capacite && $statutEvenement === 'publie';
             $badge = $statuts[$statutEvenement] ?? ['label' => 'Événement', 'class' => 'badge--neutral'];
             $dateClass = $statutEvenement === 'annule' ? ' event__date--pink' : ($statutEvenement === 'publie' ? ' event__date--cyan' : '');
@@ -159,7 +211,11 @@ ob_start();
 
             <div class="event__body">
               <h3 class="event__title">
-                <a href="<?= e(url('/evenements/' . (int) ($evenement['id'] ?? 0))) ?>"><?= e($titre) ?></a>
+                <?php if (!$corbeille && $statutEvenement !== 'brouillon'): ?>
+                  <a href="<?= e(url('/evenements/' . (int) ($evenement['id'] ?? 0))) ?>"><?= e($titre) ?></a>
+                <?php else: ?>
+                  <?= e($titre) ?>
+                <?php endif; ?>
               </h3>
               <p class="event__meta">
                 <?php if ($debut !== false): ?>
@@ -181,6 +237,13 @@ ob_start();
               </p>
               <p class="event__meta">
                 <span class="badge <?= e($badge['class']) ?> badge--dot"><?= e($badge['label']) ?></span>
+                <?php if ($corbeille): ?>
+                  <span class="badge badge--neutral">Dans la corbeille</span>
+                  <?php if ($deletedAt !== false): ?>
+                    <span class="dot" aria-hidden="true"></span>
+                    <time datetime="<?= e(date('c', $deletedAt)) ?>">Supprimé le <?= e(date_fr($deletedAt)) ?></time>
+                  <?php endif; ?>
+                <?php endif; ?>
                 <?php if ($complet): ?>
                   <span class="badge badge--warning"><?= icon('users') ?> Complet</span>
                 <?php elseif ($capacite > 0): ?>
@@ -191,12 +254,32 @@ ob_start();
                 <p class="event__desc"><?= e(excerpt($description, 150)) ?></p>
               <?php endif; ?>
             </div>
+            <?php if ($corbeille): ?>
+              <div class="event__actions">
+                <form method="post" action="<?= e(url('/evenements/' . (int) ($evenement['id'] ?? 0) . '/restaurer')) ?>">
+                  <input type="hidden" name="_token" value="<?= e($csrf) ?>">
+                  <button class="btn btn--secondary btn--sm" type="submit">
+                    <?= icon('check') ?> Restaurer
+                  </button>
+                </form>
+              </div>
+            <?php elseif ($modeGestion): ?>
+              <div class="event__actions">
+                <a class="btn btn--secondary btn--sm" href="<?= e(url('/evenements/' . (int) ($evenement['id'] ?? 0) . '/modifier')) ?>">
+                  <?= icon('edit') ?> Modifier
+                </a>
+                <button class="btn btn--danger btn--sm" type="button" data-modal-open
+                    data-confirm-action="<?= e(url('/evenements/' . (int) ($evenement['id'] ?? 0) . '/supprimer')) ?>">
+                  <?= icon('trash') ?> Supprimer
+                </button>
+              </div>
+            <?php endif; ?>
           </article>
         <?php endforeach; ?>
       </div>
     </section>
 
-    <?php partial('pagination', [
+    <?php if (!$modeGestion && !$corbeille) partial('pagination', [
         'page' => $page,
         'pages' => $pages,
         'baseUrl' => url('/evenements'),
@@ -205,6 +288,16 @@ ob_start();
     ]); ?>
   <?php endif; ?>
 </div>
+<?php if ($modeGestion): ?>
+  <?php partial('confirm_modal', [
+      'id' => 'confirmModal',
+      'title' => 'Déplacer cet événement dans la corbeille ?',
+      'text' => 'L’événement sera masqué aux étudiants. Vous pourrez le restaurer depuis la corbeille.',
+      'confirmLabel' => 'Déplacer dans la corbeille',
+      'action' => '#',
+      'csrf' => $csrf,
+  ]); ?>
+<?php endif; ?>
 <?php
 $content = ob_get_clean();
 require __DIR__ . '/../layouts/app.php';

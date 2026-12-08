@@ -18,6 +18,7 @@ $activeNav = 'evenements';
 $breadcrumbs = [
     ['label' => 'Tableau de bord', 'href' => url('/espace-responsable')],
     ['label' => 'Événements', 'href' => url('/evenements')],
+    ['label' => 'Gestion des événements', 'href' => url('/evenements?mode=gestion')],
     ['label' => $pageTitle],
 ];
 
@@ -31,8 +32,8 @@ ob_start();
     <?php endif; ?>
   </div>
   <div class="page-head__actions">
-    <a class="btn btn--secondary" href="<?= e($editing ? url('/evenements/' . $evenementId) : url('/evenements')) ?>">
-      <?= icon('chevron-left') ?> <?= $editing ? 'Retour au détail' : 'Retour aux événements' ?>
+    <a class="btn btn--secondary" href="<?= e(url('/evenements?mode=gestion')) ?>">
+      <?= icon('chevron-left') ?> Retour à la gestion
     </a>
   </div>
 </div>
@@ -87,6 +88,15 @@ ob_start();
           <label class="form-label" for="capacite">Capacité</label>
           <input class="form-input" type="number" id="capacite" name="capacite" min="1" max="10000"
               value="<?= e((string) ($values['capacite'] ?? '')) ?>" required>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="statut">Statut</label>
+          <select class="form-select" id="statut" name="statut" required>
+            <option value="brouillon"<?= ($values['statut'] ?? '') === 'brouillon' ? ' selected' : '' ?>>Brouillon</option>
+            <option value="publie"<?= ($values['statut'] ?? '') === 'publie' ? ' selected' : '' ?>>Publié</option>
+            <option value="annule"<?= ($values['statut'] ?? '') === 'annule' ? ' selected' : '' ?>>Annulé</option>
+            <option value="termine"<?= ($values['statut'] ?? '') === 'termine' ? ' selected' : '' ?>>Terminé</option>
+          </select>
         </div>
       </div>
 

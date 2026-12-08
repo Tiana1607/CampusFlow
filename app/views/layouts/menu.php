@@ -18,10 +18,10 @@ $dashboardUrls = [
 $dashboardUrl = $dashboardUrls[$role] ?? url('/');
 
 $pilotage = [
-  ['key' => 'dashboard', 'label' => 'Tableau de bord', 'icon' => 'home', 'href' => $dashboardUrl],
-  ['key' => 'annonces', 'label' => 'Annonces', 'icon' => 'megaphone', 'href' => $role === 'etudiant' ? url('/annonces') : ($role === 'responsable' ? url('/gestion-annonces') : '#')],
-  ['key' => 'evenements', 'label' => 'Événements', 'icon' => 'calendar', 'href' => in_array($role, ['etudiant', 'responsable'], true) ? url('/evenements') : '#'],
-  ['key' => 'emploi-du-temps', 'label' => 'Emploi du temps', 'icon' => 'clock', 'href' => '#'],
+    ['key' => 'dashboard', 'label' => 'Tableau de bord', 'icon' => 'home', 'href' => $dashboardUrl],
+    ['key' => 'annonces', 'label' => 'Annonces', 'icon' => 'megaphone', 'href' => $role === 'etudiant' ? url('/annonces') : '#'],
+    ['key' => 'evenements', 'label' => 'Événements', 'icon' => 'calendar', 'href' => $role === 'etudiant' ? url('/evenements') : '#'],
+    ['key' => 'emploi-du-temps', 'label' => 'Emploi du temps', 'icon' => 'clock', 'href' => '#'],
 ];
 
 if ($role !== 'admin') {

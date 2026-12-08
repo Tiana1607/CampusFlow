@@ -113,12 +113,19 @@ class AnnonceController
             return;
         }
 
-        $modeGestion = ($this->app->request()->query->mode ?? null) === 'gestion';
+        $requestedMode = $this->app->request()->query->mode ?? '';
+        $mode = is_string($requestedMode) && in_array($requestedMode, ['gestion', 'corbeille'], true)
+            ? $requestedMode
+            : 'liste';
 
         $this->app->render('annonces/manage', [
             'user' => $user,
-            'annonces' => $this->annonces->findByAuthor((int) $user['id']),
-            'modeGestion' => $modeGestion,
+            'annonces' => $mode === 'corbeille'
+                ? $this->annonces->findDeletedByAuthor((int) $user['id'])
+                : $this->annonces->findByAuthor((int) $user['id']),
+            'mode' => $mode,
+            'csrf' => Session::csrfToken(),
+            'flashes' => Session::flashes(),
         ]);
     }
 
@@ -234,6 +241,74 @@ class AnnonceController
 
         Session::flash('success', 'Annonce modifiée.');
         $this->app->redirect(BASE_URL . '/gestion-annonces?mode=gestion');
+    }
+
+    public function delete(string $id): void
+    {
+        $user = $this->requireResponsable();
+
+        if ($user === null) {
+            return;
+        }
+
+        $annonce = $this->findOwnedAnnouncement($id, (int) $user['id']);
+
+        if ($annonce === null) {
+            return;
+        }
+
+        if (!$this->csrfValid()) {
+            Session::remove('_csrf');
+            Session::flash('error', 'Votre session a expiré. Merci de réessayer.');
+            $this->app->redirect(BASE_URL . '/gestion-annonces?mode=gestion');
+            return;
+        }
+
+        if (!$this->annonces->softDeleteByAuthor((int) $user['id'], (int) $annonce['id'])) {
+            Session::flash('error', 'Cette annonce n’a pas pu être déplacée dans la corbeille.');
+            $this->app->redirect(BASE_URL . '/gestion-annonces?mode=gestion');
+            return;
+        }
+
+        Session::flash('success', 'Annonce déplacée dans la corbeille.');
+        $this->app->redirect(BASE_URL . '/gestion-annonces?mode=gestion');
+    }
+
+    public function restore(string $id): void
+    {
+        $user = $this->requireResponsable();
+
+        if ($user === null) {
+            return;
+        }
+
+        if (!ctype_digit($id) || (int) $id < 1) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $annonce = $this->annonces->findDeletedByAuthorAndId((int) $user['id'], (int) $id);
+
+        if ($annonce === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        if (!$this->csrfValid()) {
+            Session::remove('_csrf');
+            Session::flash('error', 'Votre session a expiré. Merci de réessayer.');
+            $this->app->redirect(BASE_URL . '/gestion-annonces?mode=corbeille');
+            return;
+        }
+
+        if (!$this->annonces->restoreByAuthor((int) $user['id'], (int) $id)) {
+            Session::flash('error', 'Cette annonce n’a pas pu être restaurée.');
+            $this->app->redirect(BASE_URL . '/gestion-annonces?mode=corbeille');
+            return;
+        }
+
+        Session::flash('success', 'Annonce restaurée.');
+        $this->app->redirect(BASE_URL . '/gestion-annonces?mode=corbeille');
     }
 
     private function requireResponsable(): ?array

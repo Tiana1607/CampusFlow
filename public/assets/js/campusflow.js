@@ -171,6 +171,9 @@
     document.querySelectorAll("[data-modal-open]").forEach(function (btn) {
       btn.addEventListener("click", function (e) {
         e.preventDefault();
+        var action = btn.getAttribute("data-confirm-action");
+        var form = modal.querySelector("form");
+        if (form && action) form.setAttribute("action", action);
         openModal();
       });
     });

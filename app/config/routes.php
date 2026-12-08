@@ -36,6 +36,8 @@ $router->group('', function (Router $router) {
 	$router->post('/gestion-annonces/nouvelle', [AnnonceController::class, 'store']);
 	$router->get('/gestion-annonces/@id/modifier', [AnnonceController::class, 'edit']);
 	$router->post('/gestion-annonces/@id/modifier', [AnnonceController::class, 'update']);
+	$router->post('/gestion-annonces/@id/supprimer', [AnnonceController::class, 'delete']);
+	$router->post('/gestion-annonces/@id/restaurer', [AnnonceController::class, 'restore']);
 	$router->get('/annonces/@id', [AnnonceController::class, 'show']);
 	$router->get('/evenements', [EvenementController::class, 'index']);
 	$router->get('/evenements/@id', [EvenementController::class, 'show']);

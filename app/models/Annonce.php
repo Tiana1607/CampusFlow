@@ -116,6 +116,50 @@ class Annonce
     }
 
     /**
+     * Annonces supprimées d'un auteur, pour sa corbeille.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function findDeletedByAuthor(int $auteurId): array
+    {
+        $statement = $this->db->prepare(
+            'SELECT id, titre, statut, published_at, deleted_at
+             FROM annonces
+             WHERE auteur_id = :auteur_id
+               AND deleted_at IS NOT NULL
+             ORDER BY deleted_at DESC, id DESC'
+        );
+        $statement->bindValue(':auteur_id', $auteurId, PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Retourne une annonce supprimée appartenant à son auteur.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findDeletedByAuthorAndId(int $auteurId, int $id): ?array
+    {
+        $statement = $this->db->prepare(
+            'SELECT id
+             FROM annonces
+             WHERE auteur_id = :auteur_id
+               AND id = :id
+               AND deleted_at IS NOT NULL
+             LIMIT 1'
+        );
+        $statement->bindValue(':auteur_id', $auteurId, PDO::PARAM_INT);
+        $statement->bindValue(':id', $id, PDO::PARAM_INT);
+        $statement->execute();
+
+        $annonce = $statement->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($annonce) ? $annonce : null;
+    }
+
+    /**
      * Retourne une annonce modifiable par son auteur.
      *
      * @return array<string, mixed>|null
@@ -179,6 +223,40 @@ class Annonce
         $statement->bindValue(':contenu', $contenu, PDO::PARAM_STR);
         $statement->bindValue(':statut', $statut, PDO::PARAM_STR);
         $statement->bindValue(':est_publie', $statut === 'publie' ? 1 : 0, PDO::PARAM_INT);
+        $statement->bindValue(':auteur_id', $auteurId, PDO::PARAM_INT);
+        $statement->bindValue(':id', $id, PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->rowCount() > 0;
+    }
+
+    public function softDeleteByAuthor(int $auteurId, int $id): bool
+    {
+        $statement = $this->db->prepare(
+            "UPDATE annonces
+             SET deleted_at = datetime('now'),
+                 updated_at = datetime('now')
+             WHERE auteur_id = :auteur_id
+               AND id = :id
+               AND deleted_at IS NULL"
+        );
+        $statement->bindValue(':auteur_id', $auteurId, PDO::PARAM_INT);
+        $statement->bindValue(':id', $id, PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->rowCount() > 0;
+    }
+
+    public function restoreByAuthor(int $auteurId, int $id): bool
+    {
+        $statement = $this->db->prepare(
+            "UPDATE annonces
+             SET deleted_at = NULL,
+                 updated_at = datetime('now')
+             WHERE auteur_id = :auteur_id
+               AND id = :id
+               AND deleted_at IS NOT NULL"
+        );
         $statement->bindValue(':auteur_id', $auteurId, PDO::PARAM_INT);
         $statement->bindValue(':id', $id, PDO::PARAM_INT);
         $statement->execute();

@@ -3170,6 +3170,19 @@ body.sidebar-collapsed .nav-group {
   gap: 16px;
 }
 
+.announcement-form {
+  display: grid;
+  gap: 16px;
+}
+
+.form-textarea {
+  width: 100%;
+  min-height: 180px;
+  padding: 12px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

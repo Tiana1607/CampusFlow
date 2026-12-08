@@ -32,6 +32,13 @@ $router->group('', function (Router $router) {
 	$router->post('/boite-mail', [MailboxController::class, 'clear']);
 	$router->get('/espace-etudiant', [AuthController::class, 'dashboardEtudiant']);
 	$router->get('/annonces', [AnnonceController::class, 'index']);
+	$router->get('/gestion-annonces', [AnnonceController::class, 'manage']);
+	$router->get('/gestion-annonces/nouvelle', [AnnonceController::class, 'create']);
+	$router->post('/gestion-annonces/nouvelle', [AnnonceController::class, 'store']);
+	$router->get('/gestion-annonces/@id/modifier', [AnnonceController::class, 'edit']);
+	$router->post('/gestion-annonces/@id/modifier', [AnnonceController::class, 'update']);
+	$router->post('/gestion-annonces/@id/supprimer', [AnnonceController::class, 'delete']);
+	$router->post('/gestion-annonces/@id/restaurer', [AnnonceController::class, 'restore']);
 	$router->get('/annonces/@id', [AnnonceController::class, 'show']);
 	$router->get('/evenements', [EvenementController::class, 'index']);
 	$router->get('/evenements/@id', [EvenementController::class, 'show']);

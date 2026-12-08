@@ -17,10 +17,17 @@ $dashboardUrls = [
 $dashboardUrl = $dashboardUrls[$role] ?? url('/');
 
 $pilotage = [
+<<<<<<< HEAD
   ['key' => 'dashboard', 'label' => 'Tableau de bord', 'icon' => 'home', 'href' => $dashboardUrl],
   ['key' => 'annonces', 'label' => 'Annonces', 'icon' => 'megaphone', 'href' => $role === 'etudiant' ? url('/annonces') : '#'],
   ['key' => 'evenements', 'label' => 'Événements', 'icon' => 'calendar', 'href' => in_array($role, ['etudiant', 'responsable'], true) ? url('/evenements') : '#'],
   ['key' => 'emploi-du-temps', 'label' => 'Emploi du temps', 'icon' => 'clock', 'href' => '#'],
+=======
+    ['key' => 'dashboard', 'label' => 'Tableau de bord', 'icon' => 'home', 'href' => $dashboardUrl],
+    ['key' => 'annonces', 'label' => 'Annonces', 'icon' => 'megaphone', 'href' => $role === 'etudiant' ? url('/annonces') : ($role === 'responsable' ? url('/gestion-annonces') : '#')],
+    ['key' => 'evenements', 'label' => 'Événements', 'icon' => 'calendar', 'href' => in_array($role, ['etudiant', 'responsable'], true) ? url('/evenements') : '#'],
+    ['key' => 'emploi-du-temps', 'label' => 'Emploi du temps', 'icon' => 'clock', 'href' => '#'],
+>>>>>>> DEV
 ];
 
 if ($role !== 'admin') {
@@ -43,16 +50,15 @@ $groups = [
 ];
 
 if ($role === 'responsable') {
-  $groups[] = [
-    'title' => 'Gestion',
-    'items' => [
-      ['key' => 'gestion-annonces', 'label' => 'Gestion annonces', 'icon' => 'clipboard', 'href' => '#'],
-      ['key' => 'gestion-evenements', 'label' => 'Gestion événements', 'icon' => 'calendar', 'href' => '#'],
-      ['key' => 'demandes', 'label' => 'Demandes', 'icon' => 'file', 'href' => '#', 'badge' => '5'],
-      ['key' => 'signalements', 'label' => 'Signalements', 'icon' => 'alert', 'href' => '#', 'badge' => '3'],
-      ['key' => 'planning', 'label' => 'Planning / salles', 'icon' => 'building', 'href' => '#'],
-    ],
-  ];
+    $groups[] = [
+        'title' => 'Gestion',
+        'items' => [
+            ['key' => 'gestion-evenements', 'label' => 'Gestion événements', 'icon' => 'calendar', 'href' => '#'],
+            ['key' => 'demandes', 'label' => 'Demandes', 'icon' => 'file', 'href' => '#', 'badge' => '5'],
+            ['key' => 'signalements', 'label' => 'Signalements', 'icon' => 'alert', 'href' => '#', 'badge' => '3'],
+            ['key' => 'planning', 'label' => 'Planning / salles', 'icon' => 'building', 'href' => '#'],
+        ],
+    ];
 }
 
 if ($role === 'admin') {

@@ -3,8 +3,11 @@
 use app\controllers\AnnonceController;
 use app\controllers\AuthController;
 use app\controllers\DemandeCompteController;
+use app\controllers\EmploiDuTempsController;
 use app\controllers\EvenementController;
+use app\controllers\JournalController;
 use app\middlewares\SecurityHeadersMiddleware;
+use app\controllers\ParametresController;
 use app\controllers\PasswordRequestController;
 use app\controllers\ProfileController;
 use app\controllers\SalleController;
@@ -52,6 +55,14 @@ $router->group('', function (Router $router) {
 	$router->post('/profil-email', [ProfileController::class, 'requestEmail']);
 	$router->post('/profil-mot-de-passe', [ProfileController::class, 'requestPassword']);
 	$router->get('/salles', [SalleController::class, 'index']);
+	$router->get('/emploi-du-temps', [EmploiDuTempsController::class, 'index']);
+	$router->get('/cours', [EmploiDuTempsController::class, 'show']);
+	$router->get('/cours-creer', [EmploiDuTempsController::class, 'create']);
+	$router->post('/cours-creer', [EmploiDuTempsController::class, 'store']);
+	$router->get('/cours-modifier', [EmploiDuTempsController::class, 'edit']);
+	$router->post('/cours-modifier', [EmploiDuTempsController::class, 'update']);
+	$router->post('/cours-supprimer', [EmploiDuTempsController::class, 'delete']);
+	$router->post('/cours-restaurer', [EmploiDuTempsController::class, 'restore']);
 	$router->get('/salle', [SalleController::class, 'show']);
 	$router->get('/salle-creer', [SalleController::class, 'create']);
 	$router->post('/salle-creer', [SalleController::class, 'store']);
@@ -73,6 +84,8 @@ $router->group('', function (Router $router) {
 	$router->get('/demandes-compte', [DemandeCompteController::class, 'index']);
 	$router->post('/demande-compte-accepter', [DemandeCompteController::class, 'accept']);
 	$router->post('/demande-compte-refuser', [DemandeCompteController::class, 'refuse']);
-
+	$router->get('/journal', [JournalController::class, 'index']);
+	$router->get('/parametres', [ParametresController::class, 'index']);
+	$router->post('/parametres', [ParametresController::class, 'update']);
 
 }, [SecurityHeadersMiddleware::class]);

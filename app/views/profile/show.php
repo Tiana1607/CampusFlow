@@ -1,25 +1,5 @@
 <?php
-/**
- * Mon profil.
- *
- * Les informations et préférences (nom, prénom, langue, notifications) sont
- * modifiables directement. Les changements d'e-mail et de mot de passe passent
- * par une demande validée par un administrateur.
- *
- * Variables fournies par ProfileController :
- * - $user              : utilisateur connecté
- * - $values            : valeurs du formulaire d'informations
- * - $emailValues       : valeurs du formulaire de changement d'e-mail
- * - $profileError      : erreur du formulaire d'informations
- * - $emailError        : erreur du formulaire d'e-mail
- * - $passwordError     : erreur du formulaire de mot de passe
- * - $demandes          : demandes récentes de l'utilisateur
- * - $hasEmailPending   : une demande d'e-mail est en attente
- * - $hasPasswordPending: une demande de mot de passe est en attente
- * - $flashes           : messages flash de session
- * - $csrf              : jeton CSRF
- * - $dashboardUrl      : URL du tableau de bord de l'utilisateur
- */
+
 $user = $user ?? [];
 $values = is_array($values ?? null) ? $values : [];
 $emailValues = is_array($emailValues ?? null) ? $emailValues : [];

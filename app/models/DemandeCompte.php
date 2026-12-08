@@ -183,10 +183,7 @@ class DemandeCompte
         return $demande === false ? null : $demande;
     }
 
-    /**
-     * Applique la demande et la marque comme acceptée dans une transaction.
-     * Retourne false si la demande n'est plus en attente.
-     */
+    
     public function accept(int $id, int $adminId): bool
     {
         $this->db->beginTransaction();

@@ -1,14 +1,5 @@
 <?php
 
-/**
- * Initialise la base SQLite de CampusFlow.
- *
- * Usage (depuis la racine du projet) :
- *     php app/database/init.php
- *
- * Attention : supprime et recrée app/database/database.sqlite.
- */
-
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit("Ce script ne peut être lancé qu'en ligne de commande.");

@@ -1,8 +1,11 @@
 <?php
 namespace app\controllers;
 
+use app\models\Cours;
 use app\models\LoginAttempt;
 use app\models\Notification;
+use app\models\Parametre;
+use app\models\TableauDeBord;
 use app\models\User;
 use app\utils\Session;
 use flight\Engine;
@@ -27,6 +30,12 @@ class AuthController
 
     private Notification $notifications;
 
+    private Cours $cours;
+
+    private TableauDeBord $dashboards;
+
+    private Parametre $parametres;
+
     public function __construct(Engine $app)
     {
         $this->app = $app;
@@ -36,6 +45,9 @@ class AuthController
         $this->users = new User($db);
         $this->attempts = new LoginAttempt($db);
         $this->notifications = new Notification($db);
+        $this->cours = new Cours($db);
+        $this->dashboards = new TableauDeBord($db);
+        $this->parametres = new Parametre($db);
     }
 
     public function index(): void
@@ -85,9 +97,12 @@ class AuthController
             return;
         }
 
-        if ($this->attempts->countRecent($email, self::BLOCK_MINUTES) >= self::MAX_ATTEMPTS) {
+        $maxTentatives = min(20, max(3, $this->parametres->int('tentatives_max', self::MAX_ATTEMPTS)));
+        $blocage = min(120, max(1, $this->parametres->int('duree_blocage_min', self::BLOCK_MINUTES)));
+
+        if ($this->attempts->countRecent($email, $blocage) >= $maxTentatives) {
             $this->renderLogin(
-                'Trop de tentatives. Réessayez dans ' . self::BLOCK_MINUTES . ' minutes.',
+                'Trop de tentatives. Réessayez dans ' . $blocage . ' minute' . ($blocage > 1 ? 's' : '') . '.',
                 $email
             );
             return;
@@ -320,12 +335,155 @@ class AuthController
             return;
         }
 
-        $this->app->render('dashboard/' . $role, [
+        $counts = $this->dashboards->counts();
+        $userId = (int) $user['id'];
+        $groupe = trim((string) ($user['groupe'] ?? ''));
+
+        $data = [
             'user' => $user,
             'flashes' => Session::flashes(),
             'csrf' => Session::csrfToken(),
             'nonce' => $this->app->get('csp_nonce'),
-        ]);
+            'annonces' => $this->dashboards->recentAnnonces(4),
+            'evenements' => $this->dashboards->upcomingEvenements(3),
+            'nonLues' => $this->notifications->unreadCount($userId),
+        ];
+
+        if ($role === 'etudiant') {
+            $data['cours'] = $groupe !== '' ? $this->cours->upcomingForGroup($groupe, 5) : [];
+            $data['coursAVenir'] = $groupe !== '' ? $this->cours->countUpcomingForGroup($groupe) : 0;
+            $data['groupe'] = $groupe;
+            $data['stats'] = [
+                [
+                    'label' => 'Cours à venir',
+                    'value' => $data['coursAVenir'],
+                    'icon' => 'clock',
+                    'tone' => 'sun',
+                    'hint' => $groupe !== '' ? 'Groupe ' . $groupe : 'Aucun groupe',
+                ],
+                [
+                    'label' => 'Annonces publiées',
+                    'value' => $counts['annonces_publiees'],
+                    'icon' => 'megaphone',
+                    'tone' => 'cyan',
+                    'hint' => 'Sur la plateforme',
+                ],
+                [
+                    'label' => 'Événements à venir',
+                    'value' => $counts['evenements_a_venir'],
+                    'icon' => 'calendar',
+                    'tone' => 'amber',
+                    'hint' => 'Cette période',
+                ],
+                [
+                    'label' => 'Notifications',
+                    'value' => $data['nonLues'],
+                    'icon' => 'bell',
+                    'tone' => 'pink',
+                    'hint' => 'Non lues',
+                ],
+            ];
+        }
+
+        if ($role === 'responsable') {
+            $data['cours'] = $this->cours->upcoming(5);
+            $data['coursAVenir'] = $counts['cours_a_venir'];
+            $data['peutGererPlanning'] = (int) ($user['peut_gerer_planning'] ?? 0) === 1;
+            $data['stats'] = [
+                [
+                    'label' => 'Cours à venir',
+                    'value' => $counts['cours_a_venir'],
+                    'icon' => 'clock',
+                    'tone' => 'sun',
+                    'hint' => 'Emploi du temps',
+                ],
+                [
+                    'label' => 'Signalements en cours',
+                    'value' => $counts['signalements_en_cours'],
+                    'icon' => 'alert',
+                    'tone' => 'amber',
+                    'hint' => 'À suivre',
+                ],
+                [
+                    'label' => 'Événements à venir',
+                    'value' => $counts['evenements_a_venir'],
+                    'icon' => 'calendar',
+                    'tone' => 'cyan',
+                    'hint' => 'Publiés',
+                ],
+                [
+                    'label' => 'Demandes en attente',
+                    'value' => $counts['demandes_en_attente'],
+                    'icon' => 'file',
+                    'tone' => 'pink',
+                    'hint' => 'Étudiantes',
+                ],
+            ];
+        }
+
+        if ($role === 'admin') {
+            $maintenant = date('d/m/Y H:i');
+            $data['cours'] = $this->cours->upcoming(5);
+            $data['inscriptions'] = $this->dashboards->inscriptionsParMois(6);
+            $data['roles'] = $this->dashboards->usersByRole();
+            $data['signalements'] = $this->dashboards->signalementsParStatut();
+            $data['comptesEnAttente'] = $this->dashboards->pendingAccounts(5);
+            $data['demandesCompte'] = $this->dashboards->pendingDemandes(5);
+            $data['comptesEnAttenteTotal'] = $counts['comptes_en_attente'];
+            $data['demandesCompteTotal'] = $counts['demandes_compte_en_attente'];
+            $data['stats'] = [
+                [
+                    'label' => 'Utilisateurs actifs',
+                    'value' => $counts['utilisateurs'],
+                    'icon' => 'users',
+                    'tone' => 'sun',
+                    'hint' => 'Comptes approuvés',
+                    'calcul' => $maintenant,
+                ],
+                [
+                    'label' => 'Annonces publiées',
+                    'value' => $counts['annonces_publiees'],
+                    'icon' => 'megaphone',
+                    'tone' => 'cyan',
+                    'hint' => 'Visibles sur la plateforme',
+                    'calcul' => $maintenant,
+                ],
+                [
+                    'label' => 'Événements à venir',
+                    'value' => $counts['evenements_a_venir'],
+                    'icon' => 'calendar',
+                    'tone' => 'amber',
+                    'hint' => 'Publiés',
+                    'calcul' => $maintenant,
+                ],
+                [
+                    'label' => 'Demandes en attente',
+                    'value' => $counts['demandes_en_attente'],
+                    'icon' => 'file',
+                    'tone' => 'pink',
+                    'hint' => 'Demandes étudiantes',
+                    'calcul' => $maintenant,
+                ],
+                [
+                    'label' => 'Signalements en cours',
+                    'value' => $counts['signalements_en_cours'],
+                    'icon' => 'alert',
+                    'tone' => 'amber',
+                    'hint' => 'À traiter',
+                    'calcul' => $maintenant,
+                ],
+                [
+                    'label' => 'Comptes en attente',
+                    'value' => $counts['comptes_en_attente'],
+                    'icon' => 'inbox',
+                    'tone' => 'pink',
+                    'hint' => 'À valider',
+                    'calcul' => $maintenant,
+                ],
+            ];
+        }
+
+        $this->app->render('dashboard/' . $role, $data);
     }
 
     private function dashboardUrl(string $role): string

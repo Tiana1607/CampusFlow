@@ -1,15 +1,15 @@
--- ============================================================
--- CampusFlow : schéma SQLite
--- Dates stockées en TEXT au format 'YYYY-MM-DD HH:MM:SS'
--- Booléens : INTEGER 0/1
--- Suppression logique : colonne deleted_at (NULL = actif)
--- ============================================================
+
+
+
+
+
+
 
 PRAGMA foreign_keys = ON;
 
--- ------------------------------------------------------------
--- Utilisateurs
--- ------------------------------------------------------------
+
+
+
 CREATE TABLE users (
     id                   INTEGER PRIMARY KEY AUTOINCREMENT,
     nom                  TEXT    NOT NULL,
@@ -33,7 +33,7 @@ CREATE INDEX idx_users_role    ON users(role);
 CREATE INDEX idx_users_statut  ON users(statut);
 CREATE INDEX idx_users_deleted ON users(deleted_at);
 
--- Demandes de modification des identifiants (e-mail, mot de passe)
+
 CREATE TABLE demandes_compte (
     id                INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id           INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -54,7 +54,7 @@ CREATE UNIQUE INDEX idx_demandes_compte_pending
     ON demandes_compte(user_id, type)
     WHERE statut = 'en_attente';
 
--- Tentatives de connexion (limite de tentatives)
+
 CREATE TABLE login_attempts (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     email      TEXT NOT NULL,
@@ -63,9 +63,9 @@ CREATE TABLE login_attempts (
 );
 CREATE INDEX idx_login_attempts ON login_attempts(email, created_at);
 
--- ------------------------------------------------------------
--- Annonces
--- ------------------------------------------------------------
+
+
+
 CREATE TABLE annonces (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     titre        TEXT    NOT NULL,
@@ -80,9 +80,9 @@ CREATE TABLE annonces (
 CREATE INDEX idx_annonces_statut  ON annonces(statut, deleted_at);
 CREATE INDEX idx_annonces_auteur  ON annonces(auteur_id);
 
--- ------------------------------------------------------------
--- Salles
--- ------------------------------------------------------------
+
+
+
 CREATE TABLE salles (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     nom        TEXT    NOT NULL,
@@ -96,9 +96,9 @@ CREATE TABLE salles (
 );
 CREATE INDEX idx_salles_batiment ON salles(batiment);
 
--- ------------------------------------------------------------
--- Événements et inscriptions
--- ------------------------------------------------------------
+
+
+
 CREATE TABLE evenements (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     titre       TEXT    NOT NULL,
@@ -127,15 +127,15 @@ CREATE TABLE inscriptions (
 );
 CREATE INDEX idx_inscriptions_user ON inscriptions(user_id);
 
--- ------------------------------------------------------------
--- Emplois du temps (cours)
--- ------------------------------------------------------------
+
+
+
 CREATE TABLE cours (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     intitule    TEXT    NOT NULL,
-    date        TEXT    NOT NULL,   -- 'YYYY-MM-DD'
-    heure_debut TEXT    NOT NULL,   -- 'HH:MM'
-    heure_fin   TEXT    NOT NULL,   -- 'HH:MM'
+    date        TEXT    NOT NULL,
+    heure_debut TEXT    NOT NULL,
+    heure_fin   TEXT    NOT NULL,
     salle_id    INTEGER REFERENCES salles(id),
     groupe      TEXT    NOT NULL,
     infos       TEXT,
@@ -147,9 +147,9 @@ CREATE TABLE cours (
 CREATE INDEX idx_cours_groupe_date ON cours(groupe, date);
 CREATE INDEX idx_cours_salle       ON cours(salle_id);
 
--- ------------------------------------------------------------
--- Signalements
--- ------------------------------------------------------------
+
+
+
 CREATE TABLE signalements (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     titre          TEXT    NOT NULL,
@@ -170,9 +170,9 @@ CREATE TABLE signalements (
 CREATE INDEX idx_signalements_statut ON signalements(statut, deleted_at);
 CREATE INDEX idx_signalements_auteur ON signalements(auteur_id);
 
--- ------------------------------------------------------------
--- Demandes administratives
--- ------------------------------------------------------------
+
+
+
 CREATE TABLE demandes (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     type           TEXT    NOT NULL
@@ -191,9 +191,9 @@ CREATE TABLE demandes (
 CREATE INDEX idx_demandes_statut   ON demandes(statut, deleted_at);
 CREATE INDEX idx_demandes_etudiant ON demandes(etudiant_id);
 
--- ------------------------------------------------------------
--- Historique générique (signalements et demandes)
--- ------------------------------------------------------------
+
+
+
 CREATE TABLE historique (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     objet_type     TEXT    NOT NULL CHECK (objet_type IN ('signalement', 'demande')),
@@ -206,9 +206,9 @@ CREATE TABLE historique (
 );
 CREATE INDEX idx_historique_objet ON historique(objet_type, objet_id);
 
--- ------------------------------------------------------------
--- Notifications
--- ------------------------------------------------------------
+
+
+
 CREATE TABLE notifications (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -219,9 +219,9 @@ CREATE TABLE notifications (
 );
 CREATE INDEX idx_notifications_user ON notifications(user_id, lu);
 
--- ------------------------------------------------------------
--- Journal d'activité
--- ------------------------------------------------------------
+
+
+
 CREATE TABLE journaux (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
@@ -233,9 +233,9 @@ CREATE TABLE journaux (
 );
 CREATE INDEX idx_journaux_date ON journaux(created_at);
 
--- ------------------------------------------------------------
--- Paramètres généraux
--- ------------------------------------------------------------
+
+
+
 CREATE TABLE parametres (
     cle    TEXT PRIMARY KEY,
     valeur TEXT

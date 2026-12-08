@@ -1,17 +1,5 @@
 <?php
-/**
- * Demande de réinitialisation du mot de passe.
- *
- * L'utilisateur saisit lui-même son nouveau mot de passe. La demande est
- * transmise à un administrateur qui l'accepte ou la refuse sans voir le secret.
- *
- * Variables fournies par PasswordRequestController :
- * - $sent    : demande envoyée
- * - $error   : message d'erreur éventuel
- * - $email   : adresse saisie
- * - $flashes : messages flash de session
- * - $csrf    : jeton CSRF
- */
+
 $sent = (bool) ($sent ?? false);
 $error = $error ?? null;
 $email = (string) ($email ?? '');

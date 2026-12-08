@@ -13,7 +13,7 @@ $footerMinimal = $footerMinimal ?? false;
       <span class="footer__mark" aria-hidden="true">C</span>
       CampusFlow <span class="footer__year">© <?= e(date('Y')) ?></span>
     </p>
-    <p class="footer__meta">CampusFlow University · Antananarivo</p>
+    <p class="footer__meta"><?= e((string) ($nomEtablissement ?? 'CampusFlow University')) ?> · Antananarivo</p>
 
     <?php if (!$footerMinimal): ?>
       <nav class="footer__links" aria-label="Liens de pied de page">

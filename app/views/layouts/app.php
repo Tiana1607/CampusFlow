@@ -1,20 +1,11 @@
 <?php
-/**
- * Layout applicatif (utilisateur connecté).
- *
- * Variables attendues :
- * - $content     : HTML du contenu de la page
- * - $user        : utilisateur connecté
- * - $pageTitle   : titre du document
- * - $activeNav   : clé de navigation active
- * - $breadcrumbs : fil d'Ariane facultatif
- */
+
 $content = $content ?? '';
 $user = $user ?? [];
 $pageTitle = $pageTitle ?? 'Tableau de bord';
 $activeNav = $activeNav ?? 'dashboard';
 $breadcrumbs = $breadcrumbs ?? [];
-// Les contrôleurs fournissent déjà $flashes (Session::flashes()).
+
 $flashMessages = is_array($flashes ?? null) ? $flashes : flash_take();
 
 $notificationCount = 0;
@@ -33,6 +24,9 @@ if (($user['role'] ?? '') === 'admin') {
   $pendingUsers = (new \app\models\User(\Flight::db()))->pendingCount();
   $pendingDemandes = (new \app\models\DemandeCompte(\Flight::db()))->pendingCount();
 }
+
+$nomEtablissement = (new \app\models\Parametre(\Flight::db()))
+  ->get('nom_etablissement', 'CampusFlow University');
 
 require __DIR__ . '/head.php';
 ?>

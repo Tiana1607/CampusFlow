@@ -97,7 +97,9 @@ $recentNotifications = is_array($recentNotifications ?? null) ? $recentNotificat
           <span><?= e($email) ?></span>
         </div>
         <a class="menu-pop__item" href="<?= e(url('/profil')) ?>"><?= icon('user') ?> Mon profil</a>
-        <a class="menu-pop__item" href="#"><?= icon('settings') ?> Paramètres</a>
+        <?php if ($role === 'admin'): ?>
+          <a class="menu-pop__item" href="<?= e(url('/parametres')) ?>"><?= icon('settings') ?> Paramètres</a>
+        <?php endif; ?>
         <a class="menu-pop__item" href="<?= e(url('/notifications')) ?>">
           <?= icon('bell') ?> Notifications
           <?php if ($notificationCount > 0): ?>

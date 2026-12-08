@@ -68,4 +68,30 @@ class Annonce
             'total' => $total,
         ];
     }
+
+    /**
+     * Retourne le détail d'une annonce publiée et son auteur.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findPublishedById(int $id): ?array
+    {
+        $statement = $this->db->prepare(
+            "SELECT annonces.id, annonces.titre, annonces.contenu, annonces.published_at,
+                    users.prenom AS auteur_prenom, users.nom AS auteur_nom
+             FROM annonces
+             INNER JOIN users ON users.id = annonces.auteur_id
+             WHERE annonces.id = :id
+               AND annonces.statut = 'publie'
+               AND annonces.published_at IS NOT NULL
+               AND annonces.deleted_at IS NULL
+             LIMIT 1"
+        );
+        $statement->bindValue(':id', $id, PDO::PARAM_INT);
+        $statement->execute();
+
+        $annonce = $statement->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($annonce) ? $annonce : null;
+    }
 }

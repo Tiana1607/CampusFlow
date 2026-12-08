@@ -597,6 +597,14 @@ body.sidebar-collapsed .nav-group { padding-top: 6px; }
 .feed__actions { display: flex; align-items: center; gap: 5px; }
 .feed__excerpt { margin-top: 3px; font-size: 12px; color: var(--body); }
 
+.event-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; margin: 0; }
+.event-detail__item dt { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.event-detail__item dd { margin: 6px 0 0; font-size: 14px; font-weight: 600; }
+.event-participants { margin: 0; padding: 0; list-style: none; }
+.event-participants li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.event-participants li:last-child { padding-bottom: 0; border-bottom: 0; }
+.event-participants__group { color: var(--muted); font-size: 12px; }
+
 /* ---------- Événements ---------- */
 .event { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .event:first-child { padding-top: 2px; }

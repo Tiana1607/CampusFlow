@@ -150,7 +150,9 @@ ob_start();
             </div>
 
             <div class="event__body">
-              <h3 class="event__title"><?= e($titre) ?></h3>
+              <h3 class="event__title">
+                <a href="<?= e(url('/evenements/' . (int) ($evenement['id'] ?? 0))) ?>"><?= e($titre) ?></a>
+              </h3>
               <p class="event__meta">
                 <?php if ($debut !== false): ?>
                   <time datetime="<?= e($iso) ?>"><?= icon('calendar') ?> <?= e(date_fr($debut)) ?></time>

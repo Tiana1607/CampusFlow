@@ -102,4 +102,49 @@ class Evenement
             'total' => $total,
         ];
     }
+
+    /**
+     * Retourne un événement visible et son nombre d'inscriptions.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findVisibleById(int $id): ?array
+    {
+        $statement = $this->db->prepare(
+            "SELECT e.id, e.titre, e.description, e.date_debut, e.date_fin, e.lieu,
+                    e.capacite, e.statut,
+                    (SELECT COUNT(*) FROM inscriptions i WHERE i.evenement_id = e.id) AS inscrits
+             FROM evenements e
+             WHERE e.id = :id
+               AND e.statut <> 'brouillon'
+               AND e.deleted_at IS NULL
+             LIMIT 1"
+        );
+        $statement->bindValue(':id', $id, PDO::PARAM_INT);
+        $statement->execute();
+
+        $evenement = $statement->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($evenement) ? $evenement : null;
+    }
+
+    /**
+     * Participants inscrits à un événement.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function participants(int $evenementId): array
+    {
+        $statement = $this->db->prepare(
+            'SELECT users.prenom, users.nom, users.groupe, inscriptions.created_at
+             FROM inscriptions
+             INNER JOIN users ON users.id = inscriptions.user_id
+             WHERE inscriptions.evenement_id = :evenement_id
+             ORDER BY users.nom ASC, users.prenom ASC'
+        );
+        $statement->bindValue(':evenement_id', $evenementId, PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
 }

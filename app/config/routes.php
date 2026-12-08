@@ -31,7 +31,9 @@ $router->group('', function (Router $router) {
 	$router->post('/boite-mail', [MailboxController::class, 'clear']);
 	$router->get('/espace-etudiant', [AuthController::class, 'dashboardEtudiant']);
 	$router->get('/annonces', [AnnonceController::class, 'index']);
+	$router->get('/annonces/@id', [AnnonceController::class, 'show']);
 	$router->get('/evenements', [EvenementController::class, 'index']);
+	$router->get('/evenements/@id', [EvenementController::class, 'show']);
 	$router->get('/espace-responsable', [AuthController::class, 'dashboardResponsable']);
 	$router->get('/espace-administrateur', [AuthController::class, 'dashboardAdmin']);
 	$router->post('/deconnexion', [AuthController::class, 'logout']);

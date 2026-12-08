@@ -37,7 +37,7 @@ class EvenementController
             return;
         }
 
-        if ($user['role'] !== 'etudiant') {
+        if (!in_array($user['role'], ['etudiant', 'responsable'], true)) {
             $this->app->response()->status(403);
             $this->app->render('errors/error', ['code' => 403]);
             return;
@@ -97,6 +97,49 @@ class EvenementController
             'page' => $page,
             'pages' => $pages,
             'total' => $total,
+        ]);
+    }
+
+    public function show(string $id): void
+    {
+        $user = Session::user();
+
+        if ($user === null) {
+            $this->app->redirect(BASE_URL . '/connexion');
+            return;
+        }
+
+        if (!in_array($user['role'], ['etudiant', 'responsable'], true)) {
+            $this->app->response()->status(403);
+            $this->app->render('errors/error', ['code' => 403]);
+            return;
+        }
+
+        if (!ctype_digit($id) || (int) $id < 1) {
+            $this->app->response()->status(404);
+            $this->app->render('errors/404');
+            return;
+        }
+
+        $evenement = $this->evenements->findVisibleById((int) $id);
+
+        if ($evenement === null) {
+            $this->app->response()->status(404);
+            $this->app->render('errors/404');
+            return;
+        }
+
+        $capacite = (int) $evenement['capacite'];
+        $inscrits = (int) $evenement['inscrits'];
+        $evenement['places_restantes'] = max(0, $capacite - $inscrits);
+        $participants = $user['role'] === 'responsable'
+            ? $this->evenements->participants((int) $evenement['id'])
+            : [];
+
+        $this->app->render('evenements/show', [
+            'user' => $user,
+            'evenement' => $evenement,
+            'participants' => $participants,
         ]);
     }
 }

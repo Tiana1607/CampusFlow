@@ -67,4 +67,39 @@ class AnnonceController
             'total' => $total,
         ]);
     }
+
+    public function show(string $id): void
+    {
+        $user = Session::user();
+
+        if ($user === null) {
+            $this->app->redirect(BASE_URL . '/connexion');
+            return;
+        }
+
+        if ($user['role'] !== 'etudiant') {
+            $this->app->response()->status(403);
+            $this->app->render('errors/error', ['code' => 403]);
+            return;
+        }
+
+        if (!ctype_digit($id) || (int) $id < 1) {
+            $this->app->response()->status(404);
+            $this->app->render('errors/404');
+            return;
+        }
+
+        $annonce = $this->annonces->findPublishedById((int) $id);
+
+        if ($annonce === null) {
+            $this->app->response()->status(404);
+            $this->app->render('errors/404');
+            return;
+        }
+
+        $this->app->render('annonces/show', [
+            'user' => $user,
+            'annonce' => $annonce,
+        ]);
+    }
 }

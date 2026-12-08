@@ -25,7 +25,7 @@ $pilotage = [
 
 $compte = [
     ['key' => 'notifications', 'label' => 'Notifications', 'icon' => 'bell', 'href' => '#', 'badge' => '3'],
-    ['key' => 'profil', 'label' => 'Profil', 'icon' => 'user', 'href' => '#'],
+    ['key' => 'profil', 'label' => 'Profil', 'icon' => 'user', 'href' => url('/profil')],
     ['key' => 'parametres', 'label' => 'Paramètres', 'icon' => 'settings', 'href' => '#'],
 ];
 

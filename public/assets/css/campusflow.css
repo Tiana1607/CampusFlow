@@ -1118,3 +1118,64 @@ body.sidebar-collapsed .nav-group { padding-top: 6px; }
 .mail-item__body { margin-top: 8px; font-size: 12px; word-break: break-all; }
 .mail-item__body a { color: var(--sun-700); font-weight: 700; }
 .mail-item__body a:hover { text-decoration: underline; }
+
+/* ---------- Actions du tableau de bord ---------- */
+.account-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
+.account-actions form { margin-top: 0; }
+
+/* ---------- Page profil ---------- */
+.profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.profile-layout > * { min-width: 0; }
+.profile-form { display: grid; gap: 16px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.form-field--full { grid-column: 1 / -1; }
+.profile-form .form-input, .profile-form .form-select { width: 100%; height: 44px; }
+.profile-alert { margin-bottom: 16px; }
+.profile-form__actions { display: flex; flex-wrap: wrap; gap: 9px; }
+
+.check-field {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 12.5px; font-weight: 600; color: var(--body);
+  cursor: pointer;
+}
+.check-field input { width: 16px; height: 16px; margin: 0; accent-color: var(--sun-700); }
+
+.profile-summary { text-align: center; }
+.profile-avatar {
+  width: 64px; height: 64px; margin: 0 auto;
+  display: grid; place-items: center;
+  border-radius: 20px; background: var(--grad); color: var(--ink);
+  font-size: 20px; font-weight: 800; letter-spacing: -.02em;
+  box-shadow: var(--shadow-brand);
+}
+.profile-summary__name { margin-top: 12px; font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
+.profile-summary__email { margin-top: 3px; font-size: 12px; color: var(--muted); word-break: break-all; }
+.profile-summary__tags { margin-top: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.profile-summary__link { display: inline-block; margin-top: 14px; font-size: 11.5px; font-weight: 700; color: var(--sun-700); }
+.profile-summary__link:hover { text-decoration: underline; }
+
+.profile-note__icon {
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  border-radius: 12px; background: var(--grad-soft); color: var(--sun-700);
+}
+.profile-note__title { margin-top: 10px; font-size: 13px; font-weight: 800; }
+.profile-note__text { margin-top: 4px; font-size: 11.5px; color: var(--muted); }
+.profile-note .btn { margin-top: 14px; }
+
+@media (max-width: 1024px) {
+  .profile-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .profile-form__actions .btn { flex: 1 1 auto; }
+}

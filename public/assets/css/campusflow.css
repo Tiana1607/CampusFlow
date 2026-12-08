@@ -3230,6 +3230,15 @@ body.sidebar-collapsed .nav-group {
   margin-bottom: 16px;
 }
 
+.table__actions form {
+  margin: 0;
+}
+
+.help-text {
+  font-size: 11px;
+  color: var(--muted);
+}
+
 .profile-form__actions {
   display: flex;
   flex-wrap: wrap;

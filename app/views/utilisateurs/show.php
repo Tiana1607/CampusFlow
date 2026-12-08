@@ -1,0 +1,176 @@
+<?php
+$target = is_array($target ?? null) ? $target : null;
+$journal = is_array($journal ?? null) ? $journal : [];
+$self = (bool) ($self ?? false);
+$csrf = (string) ($csrf ?? '');
+
+if ($target === null) {
+    return;
+}
+
+$roleLabels = [
+    'etudiant' => 'Étudiant',
+    'responsable' => 'Responsable',
+    'admin' => 'Administrateur',
+];
+
+$roleBadges = [
+    'etudiant' => 'badge--neutral',
+    'responsable' => 'badge--info',
+    'admin' => 'badge--warning',
+];
+
+$role = (string) $target['role'];
+$actif = (int) $target['actif'] === 1;
+$nomComplet = trim((string) $target['prenom'] . ' ' . (string) $target['nom']);
+
+$pageTitle = $nomComplet;
+$activeNav = 'utilisateurs';
+$breadcrumbs = [
+    ['label' => 'Utilisateurs', 'href' => url('/utilisateurs')],
+    ['label' => $nomComplet, 'href' => null],
+];
+
+ob_start();
+?>
+<div class="page-head">
+    <div class="page-head__titles">
+        <span class="hero__eyebrow">
+            <?= icon('users') ?> Administration
+        </span>
+        <h1 class="hero__title">
+            <?= e($nomComplet) ?>
+        </h1>
+        <p class="hero__text">
+            <span class="badge <?= e($roleBadges[$role] ?? 'badge--neutral') ?>">
+                <?= e($roleLabels[$role] ?? ucfirst($role)) ?>
+            </span>
+            <span class="badge <?= $actif ? 'badge--success' : 'badge--danger' ?>">
+                <?= $actif ? 'Actif' : 'Inactif' ?>
+            </span>
+            <?php if ($self): ?>
+                <span class="badge badge--sun">Compte courant</span>
+            <?php endif; ?>
+        </p>
+    </div>
+
+    <div class="page-head__actions">
+        <a class="btn btn--primary" href="<?= e(url('/utilisateur-modifier?id=' . (int) $target['id'])) ?>">
+            <?= icon('edit') ?> Modifier
+        </a>
+
+        <?php if (!$self): ?>
+            <form method="post" action="<?= e(url('/utilisateur-statut')) ?>" <?php if ($actif): ?>data-confirm="Désactiver
+            le compte de
+            <?= e($nomComplet) ?> ?"
+                <?php endif; ?>>
+                <input type="hidden" name="_token" value="<?= e($csrf) ?>">
+                <input type="hidden" name="id" value="<?= (int) $target['id'] ?>">
+                <button class="btn btn--secondary" type="submit">
+                    <?= icon($actif ? 'x' : 'check') ?>
+                    <?= $actif ? 'Désactiver' : 'Activer' ?>
+                </button>
+            </form>
+
+            <form method="post" action="<?= e(url('/utilisateur-supprimer')) ?>"
+                data-confirm="Supprimer le compte de <?= e($nomComplet) ?> ?">
+                <input type="hidden" name="_token" value="<?= e($csrf) ?>">
+                <input type="hidden" name="id" value="<?= (int) $target['id'] ?>">
+                <button class="btn btn--danger" type="submit">
+                    <?= icon('trash') ?> Supprimer
+                </button>
+            </form>
+        <?php endif; ?>
+
+        <a class="btn btn--ghost" href="<?= e(url('/utilisateurs')) ?>">Retour</a>
+    </div>
+</div>
+
+<section class="grid grid--main">
+    <div class="stack">
+        <section class="card card--pad">
+            <h2 class="card__title">Informations du compte</h2>
+            <div class="account-list">
+                <p><span class="muted">Prénom :</span> <strong>
+                        <?= e((string) $target['prenom']) ?>
+                    </strong></p>
+                <p><span class="muted">Nom :</span> <strong>
+                        <?= e((string) $target['nom']) ?>
+                    </strong></p>
+                <p><span class="muted">E-mail :</span> <strong>
+                        <?= e((string) $target['email']) ?>
+                    </strong></p>
+                <p><span class="muted">Rôle :</span>
+                    <?= e($roleLabels[$role] ?? ucfirst($role)) ?>
+                </p>
+                <p><span class="muted">Groupe :</span>
+                    <?= e((string) ($target['groupe'] ?: '—')) ?>
+                </p>
+                <p><span class="muted">État :</span>
+                    <?= $actif ? 'Actif' : 'Inactif' ?>
+                </p>
+                <p>
+                    <span class="muted">E-mail vérifié :</span>
+                    <?= (int) $target['email_verifie'] === 1 ? 'Oui' : 'Non' ?>
+                </p>
+                <p>
+                    <span class="muted">Gestion du planning :</span>
+                    <?= (int) $target['peut_gerer_planning'] === 1 ? 'Oui' : 'Non' ?>
+                </p>
+                <p>
+                    <span class="muted">Créé le :</span>
+                    <?= e(date_fr(strtotime((string) $target['created_at']))) ?>
+                </p>
+                <?php if (!empty($target['updated_at'])): ?>
+                    <p>
+                        <span class="muted">Modifié le :</span>
+                        <?= e(date_fr(strtotime((string) $target['updated_at']))) ?>
+                    </p>
+                <?php endif; ?>
+            </div>
+        </section>
+    </div>
+
+    <aside class="stack">
+        <section class="card">
+            <div class="card__head">
+                <h2 class="card__title">Journal du compte</h2>
+                <p class="card__sub">
+                    <?= count($journal) ?> action
+                    <?= count($journal) > 1 ? 's' : '' ?>
+                </p>
+            </div>
+
+            <div class="card__body">
+                <?php if ($journal === []): ?>
+                    <p class="muted">Aucune action enregistrée.</p>
+                <?php else: ?>
+                    <ul class="stack--sm">
+                        <?php foreach ($journal as $entry): ?>
+                            <li>
+                                <p><strong>
+                                        <?= e(str_replace('_', ' ', (string) $entry['action'])) ?>
+                                    </strong></p>
+                                <?php if (!empty($entry['details'])): ?>
+                                    <p class="muted">
+                                        <?= e((string) $entry['details']) ?>
+                                    </p>
+                                <?php endif; ?>
+                                <p class="muted">
+                                    <?= e(date_fr(strtotime((string) $entry['created_at']))) ?>
+                                    <?php if (!empty($entry['prenom'])): ?>
+                                        ·
+                                        <?= e((string) $entry['prenom'] . ' ' . (string) $entry['nom']) ?>
+                                    <?php endif; ?>
+                                </p>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </div>
+        </section>
+    </aside>
+</section>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/../layouts/app.php';

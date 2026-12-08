@@ -64,7 +64,7 @@ if ($role === 'admin') {
   $groups[] = [
     'title' => 'Administration',
     'items' => [
-      ['key' => 'utilisateurs', 'label' => 'Utilisateurs', 'icon' => 'users', 'href' => '#'],
+      ['key' => 'utilisateurs', 'label' => 'Utilisateurs', 'icon' => 'users', 'href' => url('/utilisateurs')],
       ['key' => 'roles', 'label' => 'Rôles & permissions', 'icon' => 'shield', 'href' => '#'],
       ['key' => 'salles', 'label' => 'Salles & bâtiments', 'icon' => 'building', 'href' => url('/salles')],
       ['key' => 'signalements', 'label' => 'Signalements', 'icon' => 'alert', 'href' => '#', 'badge' => '3'],

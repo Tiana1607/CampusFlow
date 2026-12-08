@@ -10,6 +10,7 @@ use app\middlewares\SecurityHeadersMiddleware;
 use app\controllers\ProfileController;
 use app\controllers\SalleController;
 use app\controllers\NotificationController;
+use app\controllers\UserController;
 use flight\net\Router;
 
 $app->map('notFound', function () use ($app): void {
@@ -65,6 +66,16 @@ $router->group('', function (Router $router) {
 	$router->get('/notifications', [NotificationController::class, 'index']);
 	$router->post('/notification-lire', [NotificationController::class, 'open']);
 	$router->post('/notification-tout-lire', [NotificationController::class, 'readAll']);
+	$router->get('/utilisateurs', [UserController::class, 'index']);
+	$router->get('/utilisateur', [UserController::class, 'show']);
+	$router->get('/utilisateur-creer', [UserController::class, 'create']);
+	$router->post('/utilisateur-creer', [UserController::class, 'store']);
+	$router->get('/utilisateur-modifier', [UserController::class, 'edit']);
+	$router->post('/utilisateur-modifier', [UserController::class, 'update']);
+	$router->post('/utilisateur-statut', [UserController::class, 'toggle']);
+	$router->post('/utilisateur-supprimer', [UserController::class, 'delete']);
+	$router->get('/utilisateurs-corbeille', [UserController::class, 'trash']);
+	$router->post('/utilisateur-restaurer', [UserController::class, 'restore']);
 
 
 }, [SecurityHeadersMiddleware::class]);

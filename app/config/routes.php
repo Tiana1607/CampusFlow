@@ -13,7 +13,6 @@ use app\controllers\PasswordRequestController;
 use app\controllers\ProfileController;
 use app\controllers\SalleController;
 use app\controllers\UserController;
-use app\middlewares\SecurityHeadersMiddleware;
 use flight\net\Router;
 
 $app->map('notFound', function () use ($app): void {

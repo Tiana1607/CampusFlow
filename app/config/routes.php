@@ -5,11 +5,11 @@ use app\controllers\EmailVerificationController;
 use app\controllers\MailboxController;
 use app\controllers\PasswordResetController;
 use app\middlewares\SecurityHeadersMiddleware;
+use app\controllers\AnnonceController;
+use app\controllers\EvenementController;
 use flight\net\Router;
 
-$app->map('notFound', function () use ($app): void {
-	$app->halt(404, $app->view()->fetch('errors/404'));
-});
+$router = \Flight::router();
 
 $router->group('', function (Router $router) {
 
@@ -30,6 +30,14 @@ $router->group('', function (Router $router) {
 	$router->get('/espace-responsable', [AuthController::class, 'dashboardResponsable']);
 	$router->get('/espace-administrateur', [AuthController::class, 'dashboardAdmin']);
 	$router->post('/deconnexion', [AuthController::class, 'logout']);
-
+	$router->get('/annonces', [AnnonceController::class, 'index']);
+	$router->get('/evenements', [EvenementController::class, 'index']);
 
 }, [SecurityHeadersMiddleware::class]);
+
+\Flight::app()->map('notFound', static function (): void {
+    $app = \Flight::app();
+    $app->response()->status(404);
+    $app->render('errors/error', ['code' => 404]);
+});
+

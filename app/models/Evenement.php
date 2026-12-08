@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+namespace app\models;
+
+use PDO;
+
+class Evenement
+{
+    private PDO $db;
+
+    public function __construct(PDO $db)
+    {
+        $this->db = $db;
+    }
+
+    /**
+     * Événements visibles par un étudiant, filtrés et paginés.
+     *
+     * Les brouillons et les événements supprimés sont toujours exclus.
+     *
+     * @param string $recherche Texte cherché dans le titre, la description et le lieu
+     * @param string $statut    tous|publie|annule|termine
+     * @param string $periode   toutes|avenir|passes
+     * @param string $tri       prochain|recent
+     *
+     * @return array{items: array<int, array<string, mixed>>, total: int}
+     */
+    public function paginateVisible(
+        string $recherche,
+        string $statut,
+        string $periode,
+        string $tri,
+        int $page,
+        int $parPage
+    ): array {
+        $conditions = [
+            "e.statut <> 'brouillon'",
+            'e.deleted_at IS NULL',
+        ];
+        $params = [];
+
+        if ($recherche !== '') {
+            $conditions[] = '(e.titre LIKE :recherche_titre OR e.description LIKE :recherche_description OR e.lieu LIKE :recherche_lieu)';
+            $motif = '%' . $recherche . '%';
+            $params[':recherche_titre'] = $motif;
+            $params[':recherche_description'] = $motif;
+            $params[':recherche_lieu'] = $motif;
+        }
+
+        if ($statut !== 'tous') {
+            $conditions[] = 'e.statut = :statut';
+            $params[':statut'] = $statut;
+        }
+
+        if ($periode === 'avenir') {
+            $conditions[] = "e.date_fin >= datetime('now')";
+        } elseif ($periode === 'passes') {
+            $conditions[] = "e.date_fin < datetime('now')";
+        }
+
+        $where = implode(' AND ', $conditions);
+
+        if ($tri === 'recent') {
+            $ordre = 'e.date_debut DESC, e.id DESC';
+        } else {
+            // « Prochain » : les événements à venir d'abord (du plus proche au plus
+            // lointain), puis les événements passés du plus récent au plus ancien.
+            $ordre = "(e.date_fin < datetime('now')) ASC,
+                      CASE WHEN e.date_fin >= datetime('now') THEN e.date_debut END ASC,
+                      CASE WHEN e.date_fin < datetime('now') THEN e.date_debut END DESC,
+                      e.id ASC";
+        }
+
+        $count = $this->db->prepare('SELECT COUNT(*) FROM evenements e WHERE ' . $where);
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
+
+        $offset = max(0, ($page - 1) * $parPage);
+
+        $statement = $this->db->prepare(
+            'SELECT e.id, e.titre, e.description, e.date_debut, e.date_fin, e.lieu,
+                    e.capacite, e.statut,
+                    (SELECT COUNT(*) FROM inscriptions i WHERE i.evenement_id = e.id) AS inscrits
+             FROM evenements e
+             WHERE ' . $where . '
+             ORDER BY ' . $ordre . '
+             LIMIT :limite OFFSET :decalage'
+        );
+
+        foreach ($params as $nom => $valeur) {
+            $statement->bindValue($nom, $valeur, PDO::PARAM_STR);
+        }
+
+        $statement->bindValue(':limite', $parPage, PDO::PARAM_INT);
+        $statement->bindValue(':decalage', $offset, PDO::PARAM_INT);
+        $statement->execute();
+
+        return [
+            'items' => $statement->fetchAll(PDO::FETCH_ASSOC),
+            'total' => $total,
+        ];
+    }
+}

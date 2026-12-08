@@ -94,4 +94,95 @@ class Annonce
 
         return is_array($annonce) ? $annonce : null;
     }
+
+    /**
+     * Annonces non supprimées d'un auteur, pour l'espace de gestion.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function findByAuthor(int $auteurId): array
+    {
+        $statement = $this->db->prepare(
+            'SELECT id, titre, statut, published_at, created_at, updated_at
+             FROM annonces
+             WHERE auteur_id = :auteur_id
+               AND deleted_at IS NULL
+             ORDER BY created_at DESC, id DESC'
+        );
+        $statement->bindValue(':auteur_id', $auteurId, PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Retourne une annonce modifiable par son auteur.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findByAuthorAndId(int $auteurId, int $id): ?array
+    {
+        $statement = $this->db->prepare(
+            'SELECT id, titre, contenu, statut, published_at
+             FROM annonces
+             WHERE auteur_id = :auteur_id
+               AND id = :id
+               AND deleted_at IS NULL
+             LIMIT 1'
+        );
+        $statement->bindValue(':auteur_id', $auteurId, PDO::PARAM_INT);
+        $statement->bindValue(':id', $id, PDO::PARAM_INT);
+        $statement->execute();
+
+        $annonce = $statement->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($annonce) ? $annonce : null;
+    }
+
+    public function create(int $auteurId, string $titre, string $contenu, string $statut): void
+    {
+        $statement = $this->db->prepare(
+            "INSERT INTO annonces (titre, contenu, auteur_id, statut, published_at)
+             VALUES (:titre, :contenu, :auteur_id, :statut,
+                     CASE WHEN :est_publie = 1 THEN datetime('now') ELSE NULL END)"
+        );
+        $statement->bindValue(':titre', $titre, PDO::PARAM_STR);
+        $statement->bindValue(':contenu', $contenu, PDO::PARAM_STR);
+        $statement->bindValue(':auteur_id', $auteurId, PDO::PARAM_INT);
+        $statement->bindValue(':statut', $statut, PDO::PARAM_STR);
+        $statement->bindValue(':est_publie', $statut === 'publie' ? 1 : 0, PDO::PARAM_INT);
+        $statement->execute();
+    }
+
+    public function updateByAuthor(
+        int $auteurId,
+        int $id,
+        string $titre,
+        string $contenu,
+        string $statut
+    ): bool {
+        $statement = $this->db->prepare(
+            "UPDATE annonces
+             SET titre = :titre,
+                 contenu = :contenu,
+                 statut = :statut,
+                 published_at = CASE
+                     WHEN :est_publie = 1 THEN COALESCE(published_at, datetime('now'))
+                     ELSE NULL
+                 END,
+                 updated_at = datetime('now')
+             WHERE auteur_id = :auteur_id
+               AND id = :id
+               AND deleted_at IS NULL"
+        );
+        $statement->bindValue(':titre', $titre, PDO::PARAM_STR);
+        $statement->bindValue(':contenu', $contenu, PDO::PARAM_STR);
+        $statement->bindValue(':statut', $statut, PDO::PARAM_STR);
+        $statement->bindValue(':est_publie', $statut === 'publie' ? 1 : 0, PDO::PARAM_INT);
+        $statement->bindValue(':auteur_id', $auteurId, PDO::PARAM_INT);
+        $statement->bindValue(':id', $id, PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->rowCount() > 0;
+    }
 }

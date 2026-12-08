@@ -55,6 +55,11 @@ $router->group('', function (Router $router) {
 	$router->get('/demandes/nouvelle', [DemandeController::class, 'create']);
 	$router->post('/demandes/nouvelle', [DemandeController::class, 'store']);
 	$router->get('/demandes', [DemandeController::class, 'index']);
+	$router->get('/demandes/@id', [DemandeController::class, 'show']);
+	$router->post('/demandes/@id/affecter', [DemandeController::class, 'assign']);
+	$router->post('/demandes/@id/statut', [DemandeController::class, 'changeStatus']);
+	$router->post('/demandes/@id/supprimer', [DemandeController::class, 'delete']);
+	$router->post('/demandes/@id/restaurer', [DemandeController::class, 'restore']);
 	$router->post('/deconnexion', [AuthController::class, 'logout']);
 	$router->get('/profil', [ProfileController::class, 'show']);
 	$router->post('/profil', [ProfileController::class, 'update']);

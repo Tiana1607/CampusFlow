@@ -77,14 +77,19 @@ INSERT INTO historique (objet_type, objet_id, ancien_statut, nouveau_statut, aut
     ('signalement', 3, 'en_cours', 'resolu',   2, 'Fuite réparée par le service technique.', datetime('now', '-2 days'));
 
 -- Demandes administratives
-INSERT INTO demandes (type, objet, description, etudiant_id, responsable_id, statut, motif) VALUES
-    ('attestation',       'Attestation de scolarité', 'Besoin d''une attestation pour un dossier de bourse.', 3, NULL, 'en_attente', NULL),
-    ('changement_groupe', 'Changement de groupe',     'Je souhaite passer du groupe L2-G1 au groupe L2-G2.',  4, 2,    'refusee',    'Le groupe L2-G2 est complet.'),
-    ('certificat',        'Certificat de scolarité',  'Certificat pour un stage.',                            4, 2,    'acceptee',   NULL);
+INSERT INTO demandes (type, objet, description, etudiant_id, responsable_id, statut, motif, created_at) VALUES
+    ('attestation',       'Attestation de scolarité', 'Besoin d''une attestation pour un dossier de bourse.', 3, NULL, 'en_attente', NULL, datetime('now', '-4 days')),
+    ('changement_groupe', 'Changement de groupe',     'Je souhaite passer du groupe L2-G1 au groupe L2-G2.',  4, 2,    'refusee',    'Le groupe L2-G2 est complet.', datetime('now', '-3 days')),
+    ('certificat',        'Certificat de scolarité',  'Certificat pour un stage.',                            4, 2,    'acceptee',   NULL, datetime('now', '-2 days'));
 
 INSERT INTO historique (objet_type, objet_id, ancien_statut, nouveau_statut, auteur_id, commentaire, created_at) VALUES
-    ('demande', 2, 'en_attente', 'refusee',  2, 'Le groupe L2-G2 est complet.', datetime('now', '-2 days')),
-    ('demande', 3, 'en_attente', 'acceptee', 2, NULL,                            datetime('now', '-1 day'));
+    ('demande', 1, NULL,         'en_attente', 3, 'Demande soumise.', datetime('now', '-4 days')),
+    ('demande', 2, NULL,         'en_attente', 4, 'Demande soumise.', datetime('now', '-3 days')),
+    ('demande', 2, 'en_attente', 'en_attente', 2, 'Demande affectée à Rado Responsable.', datetime('now', '-2 days', '-1 hour')),
+    ('demande', 2, 'en_attente', 'refusee',    2, 'Le groupe L2-G2 est complet.', datetime('now', '-2 days')),
+    ('demande', 3, NULL,         'en_attente', 4, 'Demande soumise.', datetime('now', '-2 days')),
+    ('demande', 3, 'en_attente', 'en_attente', 2, 'Demande affectée à Rado Responsable.', datetime('now', '-1 day', '-1 hour')),
+    ('demande', 3, 'en_attente', 'acceptee',   2, NULL, datetime('now', '-1 day'));
 
 -- Notifications
 INSERT INTO notifications (user_id, message, lien, lu, created_at) VALUES

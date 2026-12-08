@@ -50,13 +50,7 @@ try {
     $hash = password_hash(DEFAULT_PASSWORD, PASSWORD_DEFAULT);
     $stmt = $pdo->prepare(
         'INSERT INTO users
-            (nom, prenom, email, mot_dAtelier PHP et FlightPHP
-lundi 14 décembre 2026
-09:00–12:00
-Salle info 1
-
-PUBLIÉ
-e_passe_hash, role, groupe, actif, email_verifie, peut_gerer_planning)
+            (nom, prenom, email, mot_de_passe_hash, role, groupe, actif, email_verifie, peut_gerer_planning)
          VALUES
             (:nom, :prenom, :email, :hash, :role, :groupe, 1, 1, :planning)'
     );

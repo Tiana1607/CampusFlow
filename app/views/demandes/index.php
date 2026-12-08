@@ -6,6 +6,7 @@ $total = (int) ($total ?? count($demandes));
 $page = max(1, (int) ($page ?? 1));
 $pages = max(1, (int) ($pages ?? 1));
 $isResponsable = ($user['role'] ?? '') === 'responsable';
+$isTrash = $isResponsable && ($filters['mode'] ?? '') === 'corbeille';
 $typeLabels = [
     'attestation' => 'Attestation',
     'certificat' => 'Certificat',
@@ -24,7 +25,9 @@ $statusBadges = [
     'acceptee' => 'badge--success',
     'refusee' => 'badge--danger',
 ];
-$pageTitle = $isResponsable ? 'Demandes administratives' : 'Mes demandes';
+$pageTitle = $isResponsable
+    ? ($isTrash ? 'Corbeille des demandes' : 'Demandes administratives')
+    : 'Mes demandes';
 $activeNav = 'demandes';
 $dashboardUrl = $isResponsable ? url('/espace-responsable') : url('/espace-etudiant');
 $breadcrumbs = [
@@ -38,6 +41,7 @@ $filters = array_merge([
     'type' => '',
     'responsable_id' => '',
     'tri' => 'recent',
+    'mode' => 'actives',
 ], $filters);
 $queryConservee = array_filter([
     'recherche' => (string) $filters['recherche'],
@@ -45,6 +49,7 @@ $queryConservee = array_filter([
     'type' => (string) $filters['type'],
     'responsable_id' => (string) $filters['responsable_id'],
     'tri' => (string) $filters['tri'],
+    'mode' => $isTrash ? 'corbeille' : '',
 ], static fn ($value) => $value !== '');
 $hasFilters = (string) $filters['recherche'] !== ''
     || (string) $filters['statut'] !== ''
@@ -55,6 +60,16 @@ $dateLabel = static function (string $value): string {
 
     return $timestamp === false ? $value : date_fr($timestamp);
 };
+$emptyTitle = $hasFilters
+    ? 'Aucune demande ne correspond'
+    : ($isTrash ? 'La corbeille est vide' : 'Aucune demande pour le moment');
+$emptyText = $hasFilters
+    ? 'Modifiez vos filtres ou réinitialisez-les.'
+    : ($isTrash
+        ? 'Les demandes supprimées apparaîtront ici.'
+        : ($isResponsable
+            ? 'Les demandes des étudiants apparaîtront ici.'
+            : 'Envoyez une demande administrative pour la retrouver ici.'));
 
 ob_start();
 ?>
@@ -63,7 +78,9 @@ ob_start();
         <h1 class="page-title"><?= e($pageTitle) ?></h1>
         <p class="page-head__date">
             <?= $total ?> demande<?= $total > 1 ? 's' : '' ?>
-            <?= $isResponsable ? 'à traiter ou déjà traitée' : 'soumise' . ($total > 1 ? 's' : '') ?>
+            <?= $isTrash
+                ? 'dans la corbeille'
+                : ($isResponsable ? 'à traiter ou déjà traitée' : 'soumise' . ($total > 1 ? 's' : '')) ?>
         </p>
     </div>
 
@@ -72,12 +89,20 @@ ob_start();
             <a class="btn btn--primary" href="<?= e(url('/demandes/nouvelle')) ?>">
                 <?= icon('plus') ?> Nouvelle demande
             </a>
+        <?php else: ?>
+            <a class="btn <?= $isTrash ? 'btn--ghost' : 'btn--secondary' ?>"
+                href="<?= e(url('/demandes')) ?>">Demandes actives</a>
+            <a class="btn <?= $isTrash ? 'btn--secondary' : 'btn--ghost' ?>"
+                href="<?= e(url('/demandes?mode=corbeille')) ?>"><?= icon('trash') ?> Corbeille</a>
         <?php endif; ?>
     </div>
 </div>
 
 <?php if ($isResponsable): ?>
     <form class="toolbar" method="get" action="<?= e(url('/demandes')) ?>" role="search">
+        <?php if ($isTrash): ?>
+            <input type="hidden" name="mode" value="corbeille">
+        <?php endif; ?>
         <label class="search search--toolbar toolbar__search">
             <?= icon('search') ?>
             <span class="sr-only">Rechercher une demande ou un étudiant</span>
@@ -126,7 +151,8 @@ ob_start();
             </select>
 
             <button class="btn btn--primary btn--sm" type="submit"><?= icon('filter') ?> Filtrer</button>
-            <a class="btn btn--ghost btn--sm" href="<?= e(url('/demandes')) ?>">Réinitialiser</a>
+            <a class="btn btn--ghost btn--sm"
+                href="<?= e(url('/demandes' . ($isTrash ? '?mode=corbeille' : ''))) ?>">Réinitialiser</a>
         </div>
     </form>
 <?php endif; ?>
@@ -136,23 +162,27 @@ ob_start();
 <?php if ($demandes === []): ?>
     <?php partial('empty_state', [
         'icon' => 'file',
-        'title' => $hasFilters ? 'Aucune demande ne correspond' : 'Aucune demande pour le moment',
-        'text' => $hasFilters
-            ? 'Modifiez vos filtres ou réinitialisez-les.'
-            : ($isResponsable
-                ? 'Les demandes des étudiants apparaîtront ici.'
-                : 'Envoyez une demande administrative pour la retrouver ici.'),
+        'title' => $emptyTitle,
+        'text' => $emptyText,
         'action' => $hasFilters
-            ? ['label' => 'Réinitialiser les filtres', 'href' => url('/demandes'), 'icon' => 'filter']
+            ? [
+                'label' => 'Réinitialiser les filtres',
+                'href' => url('/demandes' . ($isTrash ? '?mode=corbeille' : '')),
+                'icon' => 'filter',
+            ]
             : (!$isResponsable
                 ? ['label' => 'Nouvelle demande', 'href' => url('/demandes/nouvelle'), 'icon' => 'plus']
-                : null),
+                : ($isTrash
+                    ? ['label' => 'Voir les demandes actives', 'href' => url('/demandes'), 'icon' => 'arrow-right']
+                    : null)),
     ]); ?>
 <?php elseif ($isResponsable): ?>
     <section class="card" aria-labelledby="demandes-titre">
         <div class="card__head">
             <div>
-                <h2 class="card__title" id="demandes-titre">Toutes les demandes</h2>
+                <h2 class="card__title" id="demandes-titre">
+                    <?= $isTrash ? 'Demandes supprimées' : 'Toutes les demandes' ?>
+                </h2>
                 <p class="card__sub"><?= $total ?> résultat<?= $total > 1 ? 's' : '' ?></p>
             </div>
         </div>
@@ -167,6 +197,7 @@ ob_start();
                         <th>Statut</th>
                         <th>Responsable affecté</th>
                         <th>Date</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -178,7 +209,9 @@ ob_start();
                         ?>
                         <tr>
                             <td>
-                                <span class="table__title"><?= e((string) $demande['objet']) ?></span>
+                                <a class="table__title" href="<?= e(url('/demandes/' . (int) $demande['id'])) ?>">
+                                    <?= e((string) $demande['objet']) ?>
+                                </a>
                                 <p class="feed__excerpt"><?= e(excerpt((string) $demande['description'], 100)) ?></p>
                             </td>
                             <td><?= e(trim((string) $demande['etudiant_prenom'] . ' ' . (string) $demande['etudiant_nom'])) ?></td>
@@ -194,6 +227,24 @@ ob_start();
                                     : ($hasAssignee ? 'Compte indisponible' : 'Non attribuée') ?>
                             </td>
                             <td><?= e($dateLabel((string) $demande['created_at'])) ?></td>
+                            <td class="table__actions">
+                                <?php if ($isTrash): ?>
+                                    <form method="post"
+                                        action="<?= e(url('/demandes/' . (int) $demande['id'] . '/restaurer')) ?>"
+                                        data-confirm="Restaurer cette demande ?">
+                                        <input type="hidden" name="_token" value="<?= e((string) ($csrf ?? '')) ?>">
+                                        <button class="btn btn--secondary btn--sm" type="submit">
+                                            <?= icon('check') ?> Restaurer
+                                        </button>
+                                    </form>
+                                <?php else: ?>
+                                    <a class="btn btn--ghost btn--sm btn--icon"
+                                        href="<?= e(url('/demandes/' . (int) $demande['id'])) ?>"
+                                        aria-label="Voir la demande <?= e((string) $demande['objet']) ?>">
+                                        <?= icon('eye') ?>
+                                    </a>
+                                <?php endif; ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -227,7 +278,11 @@ ob_start();
                     <article class="feed__item">
                         <span class="feed__icon feed__icon--amber" aria-hidden="true"><?= icon('file') ?></span>
                         <div class="feed__body">
-                            <h3 class="feed__title"><?= e((string) $demande['objet']) ?></h3>
+                            <h3 class="feed__title">
+                                <a href="<?= e(url('/demandes/' . (int) $demande['id'])) ?>">
+                                    <?= e((string) $demande['objet']) ?>
+                                </a>
+                            </h3>
                             <p class="feed__meta">
                                 <?= e($typeLabels[(string) $demande['type']] ?? (string) $demande['type']) ?>
                                 <span class="dot" aria-hidden="true"></span>

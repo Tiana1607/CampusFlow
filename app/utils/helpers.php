@@ -18,6 +18,22 @@ if (!function_exists('url')) {
     }
 }
 
+if (!function_exists('absolute_url')) {
+    /**
+     * URL absolue, notamment pour les liens envoyés par e-mail.
+     */
+    function absolute_url(string $path = ''): string
+    {
+        $base = defined('APP_URL') ? rtrim((string) APP_URL, '/') : '';
+
+        if ($base === '') {
+            return url($path);
+        }
+
+        return $base . '/' . ltrim($path, '/');
+    }
+}
+
 if (!function_exists('asset')) {
     
     function asset(string $path): string

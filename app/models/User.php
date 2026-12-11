@@ -29,7 +29,7 @@ class User
     public function findByEmail(string $email): ?array
     {
         $statement = $this->db->prepare(
-            'SELECT id, nom, prenom, email, mot_de_passe_hash, role, actif, statut
+            'SELECT id, nom, prenom, email, mot_de_passe_hash, role, actif, statut, email_verified_at
              FROM users
              WHERE email = ? AND deleted_at IS NULL
              LIMIT 1'
@@ -47,7 +47,7 @@ class User
     {
         $statement = $this->db->prepare(
             "SELECT id, nom, prenom, email, role, groupe, langue, notifications_actives,
-                    statut, peut_gerer_planning
+                    statut, peut_gerer_planning, email_verified_at
              FROM users
              WHERE id = ?
                AND actif = 1
@@ -108,6 +108,57 @@ class User
         );
 
         $statement->execute([$role, $groupe, $planning, $id]);
+    }
+
+    /**
+     * Confirme l'adresse e-mail et active directement le compte.
+     * Le rôle par défaut reste « etudiant » ; un administrateur peut le modifier ensuite.
+     */
+    public function verifyEmail(int $id): bool
+    {
+        $statement = $this->db->prepare(
+            "UPDATE users
+             SET email_verified_at = datetime('now'),
+                 statut = CASE WHEN statut = 'en_attente' THEN 'approuve' ELSE statut END,
+                 actif = CASE WHEN statut = 'en_attente' THEN 1 ELSE actif END,
+                 updated_at = datetime('now')
+             WHERE id = ? AND deleted_at IS NULL"
+        );
+
+        $statement->execute([$id]);
+
+        return $statement->rowCount() === 1;
+    }
+
+    /**
+     * Applique une nouvelle adresse e-mail déjà confirmée par jeton.
+     */
+    public function confirmEmailChange(int $id, string $email): bool
+    {
+        $statement = $this->db->prepare(
+            "UPDATE users
+             SET email = ?, email_verified_at = datetime('now'), updated_at = datetime('now')
+             WHERE id = ? AND deleted_at IS NULL"
+        );
+
+        $statement->execute([$email, $id]);
+
+        return $statement->rowCount() === 1;
+    }
+
+    public function setRole(int $id, string $role): void
+    {
+        if (!in_array($role, self::ROLES, true)) {
+            throw new \InvalidArgumentException('Rôle invalide.');
+        }
+
+        $statement = $this->db->prepare(
+            "UPDATE users
+             SET role = ?, updated_at = datetime('now')
+             WHERE id = ? AND deleted_at IS NULL"
+        );
+
+        $statement->execute([$role, $id]);
     }
 
     public function reject(int $id): void
@@ -227,7 +278,7 @@ class User
 
         $statement = $this->db->prepare(
             'SELECT id, nom, prenom, email, role, groupe, actif, statut,
-                    peut_gerer_planning, created_at
+                    peut_gerer_planning, email_verified_at, created_at
              FROM users ' . $whereSql . '
              ORDER BY ' . $colonne . ' ' . $ordre . ', id ASC
              LIMIT ? OFFSET ?'
@@ -254,7 +305,7 @@ class User
     public function pending(): array
     {
         $statement = $this->db->query(
-            "SELECT id, nom, prenom, email, groupe, created_at
+            "SELECT id, nom, prenom, email, groupe, email_verified_at, created_at
              FROM users
              WHERE statut = 'en_attente' AND deleted_at IS NULL
              ORDER BY created_at ASC, id ASC"
@@ -276,7 +327,7 @@ class User
     {
         $sql = 'SELECT id, nom, prenom, email, role, groupe, actif, statut,
                        peut_gerer_planning, langue, notifications_actives,
-                       created_at, updated_at, deleted_at
+                       email_verified_at, created_at, updated_at, deleted_at
                 FROM users
                 WHERE id = ?';
 

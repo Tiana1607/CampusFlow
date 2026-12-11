@@ -65,6 +65,21 @@ try {
     }
     echo "Utilisateurs de test créés.\n";
 
+    // Comptes de démo déjà approuvés = e-mail considéré comme vérifié
+    $pdo->exec(
+        "UPDATE users
+         SET email_verified_at = created_at
+         WHERE statut = 'approuve' AND email_verified_at IS NULL"
+    );
+
+    // Le compte de démonstration « en attente » a déjà confirmé son e-mail :
+    // cela permet de tester l'approbation manuelle par un administrateur.
+    $pdo->exec(
+        "UPDATE users
+         SET email_verified_at = created_at
+         WHERE statut = 'en_attente' AND email_verified_at IS NULL"
+    );
+
     $pdo->exec(file_get_contents($seedFile));
     echo "Données de test insérées.\n";
 } catch (Throwable $e) {

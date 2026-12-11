@@ -2605,6 +2605,18 @@ body.sidebar-collapsed .nav-group {
   border-color: #ffd9d2;
 }
 
+.state-icon--success {
+  background: var(--emerald-50);
+  color: var(--color-success);
+  border-color: #c7f0de;
+}
+
+.state-icon--danger {
+  background: var(--rose-50);
+  color: var(--color-danger);
+  border-color: #ffd5dc;
+}
+
 .state-icon .icon {
   width: 28px;
   height: 28px;

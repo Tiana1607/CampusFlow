@@ -26,7 +26,8 @@ L’application fonctionne avec **SQLite** : aucune installation de serveur de b
 ### Visiteur
 
 - Connexion et déconnexion.
-- Inscription avec validation obligatoire par un administrateur.
+- Inscription avec confirmation de l’adresse e-mail : le compte est activé automatiquement après clic sur le lien reçu.
+- Renvoi de l’e-mail de confirmation (limité en fréquence).
 - Demande de réinitialisation de mot de passe transmise à l’administration.
 
 ### Étudiant
@@ -37,7 +38,8 @@ L’application fonctionne avec **SQLite** : aucune installation de serveur de b
 - Emploi du temps de son groupe.
 - Consultation des salles.
 - Notifications et profil personnel.
-- Demande de modification d’e-mail ou de mot de passe.
+- Changement d’e-mail confirmé par un lien envoyé à la nouvelle adresse.
+- Demande de changement de mot de passe traitée par l’administration.
 
 ### Responsable
 
@@ -53,12 +55,15 @@ L’application fonctionne avec **SQLite** : aucune installation de serveur de b
 - Tableau de bord global avec statistiques et graphiques CSS.
 - Gestion des salles et bâtiments.
 - Gestion des comptes :
-  - validation ou refus des inscriptions ;
+  - consultation des inscriptions en attente de confirmation e-mail ;
+  - approbation ou refus des comptes déjà confirmés ;
+  - changement de rôle après activation ;
   - activation et désactivation ;
   - suppression logique, corbeille et restauration ;
   - consultation en lecture seule : aucun mot de passe n’est jamais affiché.
-- Traitement des demandes de compte (e-mail, mot de passe, réinitialisation).
-- Journal d’activité filtrable et paginé.
+- Blocage d’adresses e-mail : une adresse bloquée ne peut plus s’inscrire, confirmer son adresse, changer d’e-mail ni se connecter.
+- Traitement des demandes de mot de passe et de réinitialisation.
+- Journal d’activité filtrable et paginé (inscriptions, confirmations, changements d’e-mail, blocages, rôles…).
 - Paramètres généraux de l’application.
 
 ---
@@ -109,6 +114,33 @@ Ouvrir ensuite :
 http://localhost:8000
 ```
 
+### Envoi des e-mails (Mailpit)
+
+La vérification d’adresse et le changement d’e-mail envoient de vrais messages via SMTP.
+En développement, utilisez **Mailpit** pour les intercepter :
+
+```bash
+docker compose up -d mailpit
+```
+
+- SMTP : `127.0.0.1:1025`
+- Interface web : [http://localhost:8025](http://localhost:8025)
+
+Si PHP tourne dans le conteneur `flight`, remplacez `MAIL_HOST` par `mailpit` dans
+`app/config/config.php`. Les valeurs par défaut sont reportées dans
+`app/config/config_sample.php`.
+
+### Mise à jour d’une base existante
+
+Pour ajouter la vérification e-mail à une base déjà initialisée :
+
+```bash
+php app/database/migrate_email_verification.php
+```
+
+Le script est idempotent et marque les comptes déjà approuvés comme vérifiés afin
+d’éviter de les bloquer.
+
 Pour rendre l’application accessible depuis une autre machine du réseau :
 
 ```bash
@@ -131,9 +163,9 @@ password123
 | Responsable | `responsable@campusflow.test` | Approuvé | Droit de gestion de l’emploi du temps |
 | Étudiant | `etudiant1@campusflow.test` | Approuvé | Groupe `L2-G1` |
 | Étudiant | `etudiant2@campusflow.test` | Approuvé | Groupe `L2-G1` |
-| Compte en attente | `enattente@campusflow.test` | En attente | Ne peut pas se connecter avant validation |
+| Compte en attente | `enattente@campusflow.test` | En attente | E-mail déjà confirmé, à approuver par un administrateur |
 
-Le compte `enattente@campusflow.test` permet de démontrer la validation d’inscription depuis l’espace administrateur.
+Le compte `enattente@campusflow.test` permet de démontrer la validation manuelle d’une inscription depuis l’espace administrateur.
 
 ---
 
@@ -143,10 +175,11 @@ Le compte `enattente@campusflow.test` permet de démontrer la validation d’ins
 
 1. Se connecter avec `admin@campusflow.test`.
 2. Consulter le tableau de bord : statistiques, graphiques, comptes et demandes en attente.
-3. Ouvrir **Utilisateurs en attente** puis approuver le compte `enattente@campusflow.test`.
+3. Ouvrir **Inscriptions en attente** puis approuver le compte `enattente@campusflow.test`.
 4. Consulter le **Journal d’activité** et tester les filtres par utilisateur, action et date.
 5. Ouvrir **Paramètres** et modifier le nom de l’établissement ou la taille de pagination.
 6. Vérifier qu’un compte peut être désactivé, supprimé logiquement puis restauré depuis la corbeille.
+7. Depuis **E-mails bloqués**, bloquer puis débloquer une adresse et vérifier la trace dans le journal.
 
 ### 2. Responsable
 
@@ -162,12 +195,13 @@ Le compte `enattente@campusflow.test` permet de démontrer la validation d’ins
 3. Ouvrir l’emploi du temps du groupe `L2-G1`.
 4. Consulter le détail d’un événement et la liste des participants.
 5. Consulter les notifications et le profil.
-6. Depuis le profil, envoyer une demande de changement d’e-mail ou de mot de passe.
+6. Depuis le profil, envoyer un lien de confirmation vers une nouvelle adresse e-mail puis ouvrir le lien reçu dans Mailpit.
+7. Depuis le profil, envoyer une demande de changement de mot de passe.
 
 ### 4. Retour administrateur
 
-1. Traiter la demande envoyée par l’étudiant depuis **Demandes de compte**.
-2. Constater que l’action est enregistrée dans le journal.
+1. Traiter la demande de mot de passe envoyée par l’étudiant depuis **Demandes de compte**.
+2. Constater que les confirmations d’e-mail, changements d’adresse et actions d’administration sont enregistrés dans le journal.
 
 ---
 
@@ -222,9 +256,12 @@ Fichiers générés localement et non versionnés :
 - Protection CSRF sur tous les formulaires sensibles.
 - Validation côté serveur des données envoyées.
 - Sessions régénérées après connexion.
+- Jetons de vérification e-mail à usage unique, stockés hachés (SHA-256), expirant après 24 h.
+- Renvoi d’e-mail limité (1 par minute, 5 par heure) et réponses neutres anti-énumération.
 - En-têtes de sécurité et politique de contenu (CSP) avec nonce.
 - Limitation des tentatives de connexion configurable.
 - Suppression logique et corbeille pour les comptes et les cours.
+- Blocage d’adresses e-mail avec désactivation du compte associé.
 - L’administrateur ne voit jamais les mots de passe : il valide ou refuse uniquement les demandes.
 
 ---
@@ -251,6 +288,7 @@ Cette commande :
 - **PHP 8**
 - **FlightPHP 3**
 - **SQLite**
+- **PHPMailer** avec **Mailpit** en développement
 - **HTML / CSS / JavaScript natifs**
 - Graphiques du tableau de bord réalisés en CSS, sans bibliothèque externe (compatible CSP)
 - **Composer** pour les dépendances

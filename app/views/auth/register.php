@@ -14,8 +14,8 @@ ob_start();
   <h1 class="auth-card__title" id="register-title">Créer un compte CampusFlow</h1>
 
   <p class="muted form-intro">
-    Après l’inscription, un administrateur validera votre compte et lui attribuera
-    un rôle. Vous pourrez vous connecter une fois la validation effectuée.
+    Après l’inscription, un e-mail de confirmation vous sera envoyé. Cliquez sur le lien
+    pour activer votre compte et accéder directement à votre espace.
   </p>
 
   <?php partial('flash', ['messages' => $flashes]); ?>

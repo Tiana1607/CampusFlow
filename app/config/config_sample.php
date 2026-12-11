@@ -6,6 +6,27 @@ date_default_timezone_set('UTC');
 
 define('BASE_URL', rtrim(dirname($_SERVER['SCRIPT_NAME']), '/'));
 
+// URL publique utilisée dans les e-mails (sans slash final)
+define('APP_URL', 'http://localhost:8000');
+
+// Envoi des e-mails — Mailpit en local
+$mailHost = getenv('MAIL_HOST');
+if (!is_string($mailHost) || $mailHost === '') {
+    $mailHost = getenv('docker') === 'true' ? 'mailpit' : '127.0.0.1';
+}
+define('MAIL_HOST', $mailHost);
+define('MAIL_PORT', 1025);
+define('MAIL_USERNAME', '');        // vide avec Mailpit
+define('MAIL_PASSWORD', '');
+define('MAIL_ENCRYPTION', '');      // '', 'tls' ou 'ssl'
+define('MAIL_FROM', 'no-reply@campusflow.test');
+define('MAIL_FROM_NAME', 'CampusFlow');
+
+// Jetons de vérification e-mail
+define('EMAIL_TOKEN_TTL_MINUTES', 1440);       // 24 h
+define('EMAIL_RESEND_COOLDOWN_SECONDS', 60);   // 1 renvoi par minute
+define('EMAIL_RESEND_MAX_PER_HOUR', 5);
+
 error_reporting(E_ALL);
 
 if (function_exists('mb_internal_encoding') === true) {

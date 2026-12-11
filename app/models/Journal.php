@@ -131,6 +131,14 @@ class Journal
     {
         return [
             'creation_compte' => 'Création de compte',
+            'inscription_demandee' => 'Inscription à confirmer',
+            'email_verifie' => 'Adresse e-mail confirmée',
+            'renvoi_verification' => 'Renvoi de confirmation',
+            'demande_changement_email' => 'Demande de changement d’e-mail',
+            'email_modifie' => 'Adresse e-mail modifiée',
+            'email_bloque' => 'Adresse e-mail bloquée',
+            'email_debloque' => 'Adresse e-mail débloquée',
+            'changement_role' => 'Changement de rôle',
             'approbation_compte' => 'Approbation de compte',
             'refus_compte' => 'Refus de compte',
             'activation_compte' => 'Activation de compte',

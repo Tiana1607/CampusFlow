@@ -2,6 +2,7 @@
 $target = is_array($target ?? null) ? $target : null;
 $journal = is_array($journal ?? null) ? $journal : [];
 $demandes = is_array($demandes ?? null) ? $demandes : [];
+$roles = is_array($roles ?? null) ? $roles : ['etudiant', 'responsable', 'admin'];
 $self = (bool) ($self ?? false);
 $csrf = (string) ($csrf ?? '');
 
@@ -102,7 +103,10 @@ ob_start();
     <div class="stack">
         <section class="card card--pad">
             <h2 class="card__title">Informations du compte</h2>
-            <p class="muted">Fiche en lecture seule : l’administration ne modifie pas les informations personnelles.</p>
+            <p class="muted">
+                Les informations personnelles sont gérées par l’utilisateur.
+                L’administration peut modifier le rôle et l’état du compte.
+            </p>
 
             <div class="account-list">
                 <p><span class="muted">Prénom :</span> <strong><?= e((string) $target['prenom']) ?></strong></p>
@@ -134,7 +138,38 @@ ob_start();
                         <?= e(date_fr(strtotime((string) $target['updated_at']))) ?>
                     </p>
                 <?php endif; ?>
+                <p>
+                    <span class="muted">E-mail confirmé :</span>
+                    <?= empty($target['email_verified_at']) ? 'Non' : 'Oui' ?>
+                </p>
             </div>
+
+            <?php if (!$self): ?>
+                <form class="profile-form" method="post" action="<?= e(url('/utilisateur-role')) ?>" data-once>
+                    <input type="hidden" name="_token" value="<?= e($csrf) ?>">
+                    <input type="hidden" name="id" value="<?= (int) $target['id'] ?>">
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label class="form-label" for="role">Rôle du compte</label>
+                            <select class="form-select" id="role" name="role" required>
+                                <?php foreach ($roles as $roleOption): ?>
+                                    <option value="<?= e($roleOption) ?>"
+                                        <?= $roleOption === $role ? 'selected' : '' ?>>
+                                        <?= e($roleLabels[$roleOption] ?? ucfirst($roleOption)) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="profile-form__actions">
+                        <button class="btn btn--secondary" type="submit" data-loading="Mise à jour...">
+                            <?= icon('shield') ?> Mettre à jour le rôle
+                        </button>
+                    </div>
+                </form>
+            <?php endif; ?>
         </section>
 
         <section class="card">

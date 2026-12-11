@@ -25,6 +25,7 @@ CREATE TABLE users (
     peut_gerer_planning  INTEGER NOT NULL DEFAULT 0 CHECK (peut_gerer_planning IN (0, 1)),
     langue               TEXT    NOT NULL DEFAULT 'fr' CHECK (langue IN ('fr', 'en')),
     notifications_actives INTEGER NOT NULL DEFAULT 1 CHECK (notifications_actives IN (0, 1)),
+    email_verified_at    TEXT,
     created_at           TEXT    NOT NULL DEFAULT (datetime('now')),
     updated_at           TEXT,
     deleted_at           TEXT
@@ -62,6 +63,29 @@ CREATE TABLE login_attempts (
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX idx_login_attempts ON login_attempts(email, created_at);
+
+
+CREATE TABLE tokens (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    type        TEXT    NOT NULL CHECK (type IN ('inscription', 'changement_email')),
+    token_hash  TEXT    NOT NULL UNIQUE,
+    email_cible TEXT,
+    expires_at  TEXT    NOT NULL,
+    used_at     TEXT,
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX idx_tokens_user     ON tokens(user_id, type);
+CREATE INDEX idx_tokens_expires  ON tokens(expires_at);
+
+
+CREATE TABLE emails_bloques (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    email      TEXT    NOT NULL UNIQUE,
+    motif      TEXT,
+    bloque_par INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+);
 
 
 

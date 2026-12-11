@@ -9,11 +9,11 @@ $roleLabels = [
     'admin' => 'Administrateur',
 ];
 
-$pageTitle = 'Comptes en attente';
+$pageTitle = 'Inscriptions en attente';
 $activeNav = 'utilisateurs';
 $breadcrumbs = [
     ['label' => 'Utilisateurs', 'href' => url('/utilisateurs')],
-    ['label' => 'Comptes en attente', 'href' => null],
+    ['label' => 'Inscriptions en attente', 'href' => null],
 ];
 
 ob_start();
@@ -21,10 +21,10 @@ ob_start();
 <div class="page-head">
     <div class="page-head__titles">
         <span class="hero__eyebrow"><?= icon('clock') ?> Administration</span>
-        <h1 class="hero__title">Comptes en attente</h1>
+        <h1 class="hero__title">Inscriptions en attente</h1>
         <p class="hero__text">
-            <?= count($users) ?> inscription<?= count($users) > 1 ? 's' : '' ?> à valider.
-            Choisissez le rôle avant d’approuver.
+            <?= count($users) ?> inscription<?= count($users) > 1 ? 's' : '' ?> en attente de confirmation e-mail.
+            Un compte s’active automatiquement lorsque l’utilisateur clique sur le lien reçu.
         </p>
     </div>
 
@@ -52,6 +52,7 @@ ob_start();
             $id = (int) $account['id'];
             $nomComplet = trim((string) $account['prenom'] . ' ' . (string) $account['nom']);
             $inscritLe = strtotime((string) $account['created_at']);
+            $verifie = !empty($account['email_verified_at']);
             ?>
             <section class="card card--pad">
                 <div class="page-head page-head--compact">
@@ -64,10 +65,13 @@ ob_start();
                             <?php endif; ?>
                         </p>
                     </div>
-                    <span class="badge badge--warning">En attente</span>
+                    <span class="badge <?= $verifie ? 'badge--success' : 'badge--warning' ?>">
+                        <?= $verifie ? 'E-mail confirmé' : 'E-mail non confirmé' ?>
+                    </span>
                 </div>
 
                 <div class="grid grid--2">
+                    <?php if ($verifie): ?>
                     <form class="profile-form" method="post" action="<?= e(url('/utilisateur-approuver')) ?>"
                         data-once>
                         <input type="hidden" name="_token" value="<?= e($csrf) ?>">
@@ -103,6 +107,15 @@ ob_start();
                             </button>
                         </div>
                     </form>
+                    <?php else: ?>
+                        <div class="profile-form">
+                            <p class="muted">
+                                Ce compte attend la confirmation de son adresse e-mail.
+                                Il sera activé automatiquement dès que l’utilisateur aura cliqué
+                                sur le lien reçu. Vous pouvez le refuser si nécessaire.
+                            </p>
+                        </div>
+                    <?php endif; ?>
 
                     <form class="profile-form" method="post" action="<?= e(url('/utilisateur-refuser')) ?>"
                         data-once data-confirm="Refuser la demande de <?= e($nomComplet) ?> ?">

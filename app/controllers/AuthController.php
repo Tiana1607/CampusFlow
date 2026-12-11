@@ -2,11 +2,16 @@
 namespace app\controllers;
 
 use app\models\Cours;
+use app\models\EmailBloque;
+use app\models\Journal;
 use app\models\LoginAttempt;
 use app\models\Notification;
 use app\models\Parametre;
 use app\models\TableauDeBord;
+use app\models\Token;
 use app\models\User;
+use app\utils\Mailer;
+use app\utils\MailTemplates;
 use app\utils\Session;
 use flight\Engine;
 use PDOException;
@@ -36,6 +41,12 @@ class AuthController
 
     private Parametre $parametres;
 
+    private Token $tokens;
+
+    private EmailBloque $emailsBloques;
+
+    private Journal $journal;
+
     public function __construct(Engine $app)
     {
         $this->app = $app;
@@ -48,6 +59,9 @@ class AuthController
         $this->cours = new Cours($db);
         $this->dashboards = new TableauDeBord($db);
         $this->parametres = new Parametre($db);
+        $this->tokens = new Token($db);
+        $this->emailsBloques = new EmailBloque($db);
+        $this->journal = new Journal($db);
     }
 
     public function index(): void
@@ -117,6 +131,24 @@ class AuthController
         }
 
         $this->attempts->clear($email);
+
+        if ($this->emailsBloques->isBlocked((string) $user['email'])) {
+            $this->renderLogin(
+                null,
+                $email,
+                'Votre compte est bloqué. Contactez l’administration.'
+            );
+            return;
+        }
+
+        if (($user['email_verified_at'] ?? null) === null) {
+            $this->renderLogin(
+                null,
+                $email,
+                'Votre adresse e-mail n’est pas encore confirmée. Consultez votre boîte de réception ou renvoyez l’e-mail de confirmation.'
+            );
+            return;
+        }
 
         if (($user['statut'] ?? '') === 'en_attente') {
             $this->renderLogin(
@@ -199,7 +231,7 @@ class AuthController
         }
 
         try {
-            $this->users->createPending(
+            $userId = $this->users->createPending(
                 $old['nom'],
                 $old['prenom'],
                 $old['email'],
@@ -212,11 +244,29 @@ class AuthController
 
         $this->attempts->clear($old['email']);
 
-        $this->notifications->notifyAdmins(
-            'Nouvelle inscription à valider : ' . $old['prenom'] . ' ' . $old['nom']
-            . ' (' . $old['email'] . ').',
-            BASE_URL . '/utilisateurs-en-attente'
+        $token = $this->tokens->create($userId, 'inscription', null, $this->emailTokenTtl());
+
+        $mail = MailTemplates::verification(
+            $old['prenom'],
+            absolute_url('/verifier-email?token=' . urlencode($token))
         );
+
+        $sent = Mailer::send($old['email'], $mail['subject'], $mail['html'], $mail['text']);
+
+        $this->journal->log(
+            $userId,
+            'inscription_demandee',
+            'user',
+            $userId,
+            'Inscription créée pour ' . $old['email'] . ' — en attente de confirmation e-mail'
+        );
+
+        if (!$sent) {
+            Session::flash(
+                'error',
+                'Votre compte a été créé, mais l’e-mail de confirmation n’a pas pu être envoyé. Utilisez « Renvoyer l’e-mail ».'
+            );
+        }
 
         Session::set('_pending_email', $old['email']);
 
@@ -304,6 +354,10 @@ class AuthController
 
         if (!filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
             return 'Adresse e-mail invalide.';
+        }
+
+        if ($this->emailsBloques->isBlocked($old['email'])) {
+            return 'Cette adresse e-mail ne peut pas être utilisée.';
         }
 
         if ($this->users->emailExists($old['email'])) {
@@ -501,6 +555,13 @@ class AuthController
             'csrf' => Session::csrfToken(),
             'nonce' => $this->app->get('csp_nonce'),
         ]);
+    }
+
+    private function emailTokenTtl(): int
+    {
+        return defined('EMAIL_TOKEN_TTL_MINUTES')
+            ? max(5, (int) EMAIL_TOKEN_TTL_MINUTES)
+            : 1440;
     }
 
     private function renderRegister(?string $error, array $old): void

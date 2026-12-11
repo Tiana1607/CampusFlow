@@ -130,9 +130,6 @@ ob_start();
                         Adresse actuelle : <strong><?= e((string) ($user['email'] ?? '')) ?></strong>
                     </p>
                 </div>
-                <?php if ($hasEmailPending): ?>
-                    <span class="badge badge--warning">Demande en attente</span>
-                <?php endif; ?>
             </div>
             <div class="card__body">
                 <?php if ($emailError !== null && $emailError !== ''): ?>
@@ -145,40 +142,34 @@ ob_start();
                     </div>
                 <?php endif; ?>
 
-                <?php if ($hasEmailPending): ?>
-                    <p class="muted">
-                        Une demande de changement d’adresse est en cours de validation.
-                        Vous ne pouvez pas en envoyer une nouvelle tant qu’elle n’a pas été traitée.
-                    </p>
-                <?php else: ?>
-                    <p class="muted">
-                        Le changement d’adresse est soumis à validation par un administrateur.
-                    </p>
+                <p class="muted">
+                    Un lien de confirmation sera envoyé à la nouvelle adresse.
+                    Votre adresse actuelle reste active jusqu’à la confirmation.
+                </p>
 
-                    <form class="profile-form" method="post" action="<?= e(url('/profil-email')) ?>" data-once>
-                        <input type="hidden" name="_token" value="<?= e($csrf) ?>">
+                <form class="profile-form" method="post" action="<?= e(url('/profil-email')) ?>" data-once>
+                    <input type="hidden" name="_token" value="<?= e($csrf) ?>">
 
-                        <div class="form-grid">
-                            <div class="form-field">
-                                <label class="form-label" for="new_email">Nouvelle adresse e-mail</label>
-                                <input class="form-input" type="email" id="new_email" name="email"
-                                    value="<?= e((string) $emailValues['email']) ?>" autocomplete="email" required>
-                            </div>
-
-                            <div class="form-field">
-                                <label class="form-label" for="email_current_password">Mot de passe actuel</label>
-                                <input class="form-input" type="password" id="email_current_password"
-                                    name="mot_de_passe_actuel" autocomplete="current-password" required>
-                            </div>
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label class="form-label" for="new_email">Nouvelle adresse e-mail</label>
+                            <input class="form-input" type="email" id="new_email" name="email"
+                                value="<?= e((string) $emailValues['email']) ?>" autocomplete="email" required>
                         </div>
 
-                        <div class="profile-form__actions">
-                            <button class="btn btn--secondary" type="submit" data-loading="Envoi...">
-                                <?= icon('arrow-right') ?> Envoyer la demande
-                            </button>
+                        <div class="form-field">
+                            <label class="form-label" for="email_current_password">Mot de passe actuel</label>
+                            <input class="form-input" type="password" id="email_current_password"
+                                name="mot_de_passe_actuel" autocomplete="current-password" required>
                         </div>
-                    </form>
-                <?php endif; ?>
+                    </div>
+
+                    <div class="profile-form__actions">
+                        <button class="btn btn--secondary" type="submit" data-loading="Envoi...">
+                            <?= icon('message') ?> Envoyer le lien de confirmation
+                        </button>
+                    </div>
+                </form>
             </div>
         </section>
 

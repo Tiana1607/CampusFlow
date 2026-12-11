@@ -75,6 +75,7 @@ if ($role === 'admin') {
         'badge' => ($pendingDemandes ?? 0) > 0 ? (string) $pendingDemandes : null,
       ],
       ['key' => 'salles', 'label' => 'Salles & bâtiments', 'icon' => 'building', 'href' => url('/salles')],
+      ['key' => 'emails-bloques', 'label' => 'E-mails bloqués', 'icon' => 'shield', 'href' => url('/emails-bloques')],
       ['key' => 'journal', 'label' => 'Journal d’activité', 'icon' => 'chart', 'href' => url('/journal')],
     ],
   ];

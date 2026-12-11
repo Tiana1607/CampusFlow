@@ -3,6 +3,7 @@
 $email = (string) ($email ?? '');
 $error = $error ?? null;
 $notice = $notice ?? null;
+$cooldown = max(0, (int) ($cooldown ?? 0));
 $flashes = is_array($flashes ?? null) ? $flashes : [];
 $csrf = (string) ($csrf ?? '');
 $pageTitle = 'Renvoyer la confirmation';
@@ -41,7 +42,8 @@ ob_start();
     </div>
   <?php endif; ?>
 
-  <form class="auth-form" method="post" action="<?= e(url('/renvoyer-verification')) ?>" data-once>
+  <form class="auth-form" method="post" action="<?= e(url('/renvoyer-verification')) ?>"
+    data-once data-resend-cooldown="<?= $cooldown ?>">
     <input type="hidden" name="_token" value="<?= e($csrf) ?>">
 
     <div class="form-field">
@@ -51,8 +53,10 @@ ob_start();
     </div>
 
     <button class="btn btn--primary btn--block" type="submit" data-loading="Envoi...">
-      <?= icon('message') ?> Renvoyer le lien
+      <?= icon('message') ?> <span data-cooldown-label>Renvoyer le lien</span>
     </button>
+
+    <p class="form-hint" data-cooldown-hint aria-live="polite" <?= $cooldown > 0 ? '' : 'hidden' ?>></p>
   </form>
 
   <div class="auth-card__foot">

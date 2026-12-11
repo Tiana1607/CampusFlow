@@ -257,7 +257,7 @@ Fichiers générés localement et non versionnés :
 - Validation côté serveur des données envoyées.
 - Sessions régénérées après connexion.
 - Jetons de vérification e-mail à usage unique, stockés hachés (SHA-256), expirant après 24 h.
-- Renvoi d’e-mail limité (1 par minute, 5 par heure) et réponses neutres anti-énumération.
+- Renvoi d’e-mail limité (1 toutes les 30 secondes, 5 par heure) avec compte à rebours sur la page de renvoi et réponses neutres anti-énumération.
 - En-têtes de sécurité et politique de contenu (CSP) avec nonce.
 - Limitation des tentatives de connexion configurable.
 - Suppression logique et corbeille pour les comptes et les cours.

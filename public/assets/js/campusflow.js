@@ -341,4 +341,49 @@
     });
   });
 
+  /* ---------- Cooldown de renvoi de l'e-mail de confirmation ---------- */
+  document.querySelectorAll("form[data-resend-cooldown]").forEach(function (form) {
+    var seconds = parseInt(form.getAttribute("data-resend-cooldown"), 10);
+    var button = form.querySelector("button[type=submit]");
+    var label = form.querySelector("[data-cooldown-label]");
+
+    if (!button || !label || isNaN(seconds) || seconds <= 0) return;
+
+    var hint = form.querySelector("[data-cooldown-hint]");
+    var initialLabel = label.textContent;
+    var remaining = seconds;
+
+    var paint = function () {
+      if (remaining > 0) {
+        button.disabled = true;
+        button.setAttribute("aria-disabled", "true");
+        label.textContent = "Nouvel envoi dans " + remaining + " s";
+
+        if (hint) {
+          hint.hidden = false;
+          hint.textContent =
+            "Vous pourrez demander un nouvel e-mail dans " +
+            remaining + " seconde" + (remaining > 1 ? "s" : "") + ".";
+        }
+      } else {
+        button.disabled = false;
+        button.removeAttribute("aria-disabled");
+        label.textContent = initialLabel;
+
+        if (hint) {
+          hint.hidden = true;
+          hint.textContent = "";
+        }
+      }
+    };
+
+    paint();
+
+    var timer = window.setInterval(function () {
+      remaining -= 1;
+      if (remaining <= 0) window.clearInterval(timer);
+      paint();
+    }, 1000);
+  });
+
 })();

@@ -10,6 +10,7 @@ use app\models\Parametre;
 use app\models\TableauDeBord;
 use app\models\Token;
 use app\models\User;
+use app\utils\EmailCooldown;
 use app\utils\Mailer;
 use app\utils\MailTemplates;
 use app\utils\Session;
@@ -270,6 +271,9 @@ class AuthController
 
         Session::set('_pending_email', $old['email']);
 
+        // L'e-mail initial vient d'être envoyé : on démarre le cooldown de renvoi.
+        EmailCooldown::start();
+
         $this->app->redirect(BASE_URL . '/inscription-en-attente');
     }
 
@@ -280,6 +284,7 @@ class AuthController
 
         $this->app->render('auth/register-pending', [
             'email' => is_string($email) ? $email : '',
+            'cooldown' => EmailCooldown::remaining(),
             'flashes' => Session::flashes(),
             'csrf' => Session::csrfToken(),
             'nonce' => $this->app->get('csp_nonce'),

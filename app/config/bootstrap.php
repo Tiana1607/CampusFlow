@@ -24,6 +24,8 @@ $app = Flight::app();
  */
 $config = require('config.php');
 
+$app->set('config', $config);
+
 // Helpers communs aux vues (échappement, URLs, icônes, partiels).
 require(dirname(__DIR__) . DIRECTORY_SEPARATOR . 'utils' . DIRECTORY_SEPARATOR . 'helpers.php');
 

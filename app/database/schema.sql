@@ -55,6 +55,21 @@ CREATE UNIQUE INDEX idx_demandes_compte_pending
     WHERE statut = 'en_attente';
 
 
+CREATE TABLE reinitialisations_mdp (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    email      TEXT    NOT NULL,
+    jeton_hash TEXT    NOT NULL UNIQUE,
+    expire_at  TEXT    NOT NULL,
+    utilise_at TEXT,
+    ip         TEXT,
+    created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX idx_reinitialisations_email   ON reinitialisations_mdp(email, created_at);
+CREATE INDEX idx_reinitialisations_user    ON reinitialisations_mdp(user_id, expire_at);
+CREATE INDEX idx_reinitialisations_ip      ON reinitialisations_mdp(ip, created_at);
+
+
 CREATE TABLE login_attempts (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     email      TEXT NOT NULL,

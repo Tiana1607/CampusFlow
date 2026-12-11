@@ -37,6 +37,15 @@ $config = [
 	'database' => [
 		'file_path' => __DIR__ . $ds . '..' . $ds . 'database' . $ds . 'database.sqlite',
 	],
+	'mail' => [
+		'host' => '127.0.0.1',
+		'port' => 1025,
+		'from' => 'no-reply@campusflow.test',
+		'from_name' => 'CampusFlow',
+		'username' => '',
+		'password' => '',
+		'encryption' => '',
+	],
 ];
 
 unset($ds);

@@ -6,6 +6,7 @@ $flashes = is_array($flashes ?? null) ? $flashes : [];
 $csrf = (string) ($csrf ?? '');
 $pageTitle = 'Inscription';
 $showLoginButton = false;
+$authBackground = true;
 
 ob_start();
 ?>

@@ -7,6 +7,7 @@ $flashes = is_array($flashes ?? null) ? $flashes : [];
 $csrf = (string) ($csrf ?? '');
 $pageTitle = 'Connexion';
 $showLoginButton = false;
+$authBackground = true;
 
 ob_start();
 ?>

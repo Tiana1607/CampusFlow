@@ -13,7 +13,7 @@ $showLoginButton = $showLoginButton ?? true;
 
 require __DIR__ . '/head.php';
 ?>
-<div class="auth">
+<div class="auth<?= !empty($authBackground) ? ' auth--register' : '' ?>">
   <header class="topbar topbar--visitor">
     <a class="brand topbar__brand" href="<?= e(url('/connexion')) ?>" aria-label="CampusFlow, page de connexion">
       <span class="brand__mark" aria-hidden="true"><img src="<?= e(asset('img/logo.png')) ?>" alt=""></span>

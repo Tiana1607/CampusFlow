@@ -2664,6 +2664,14 @@ body.sidebar-collapsed .nav-group {
   background: var(--bg);
 }
 
+.auth--register {
+  background-image:
+    linear-gradient(rgba(0, 0, 0, .38), rgba(0, 0, 0, .38)),
+    url("../img/images_fond_connexion.jpg");
+  background-position: center;
+  background-size: cover;
+}
+
 .auth__main {
   flex: 1;
   display: grid;

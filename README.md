@@ -11,6 +11,7 @@ L’application fonctionne avec **SQLite** : aucune installation de serveur de b
 - [Fonctionnalités](#fonctionnalités)
 - [Prérequis](#prérequis)
 - [Lancement](#lancement)
+- [Mot de passe oublié et Mailpit](#mot-de-passe-oublié-et-mailpit)
 - [Comptes de démonstration](#comptes-de-démonstration)
 - [Parcours de démonstration conseillé](#parcours-de-démonstration-conseillé)
 - [Paramètres généraux](#paramètres-généraux)
@@ -27,7 +28,7 @@ L’application fonctionne avec **SQLite** : aucune installation de serveur de b
 
 - Connexion et déconnexion.
 - Inscription avec validation obligatoire par un administrateur.
-- Demande de réinitialisation de mot de passe transmise à l’administration.
+- Réinitialisation de mot de passe par lien envoyé par e-mail (simulé avec Mailpit).
 
 ### Étudiant
 
@@ -70,6 +71,7 @@ L’application fonctionne avec **SQLite** : aucune installation de serveur de b
 | PHP | 8.0 ou supérieur (testé avec PHP 8.3) |
 | Composer | 2.x |
 | SQLite | fourni avec PHP |
+| Docker | 24+ (pour Mailpit, facultatif hors démonstration e-mail) |
 
 Extensions PHP nécessaires :
 
@@ -114,6 +116,41 @@ Pour rendre l’application accessible depuis une autre machine du réseau :
 ```bash
 php -S 0.0.0.0:8000 -t public
 ```
+
+---
+
+## Mot de passe oublié et Mailpit
+
+Le flux de réinitialisation utilise **PHPMailer** et un serveur SMTP local **Mailpit**. Aucun e-mail réel n’est envoyé.
+
+Lancer Mailpit avec Docker :
+
+```bash
+docker compose up -d mailpit
+```
+
+- SMTP : `127.0.0.1:1025`
+- Interface web : `http://localhost:8025`
+
+La configuration se trouve dans `app/config/config.php` :
+
+```php
+'mail' => [
+    'host' => '127.0.0.1',
+    'port' => 1025,
+    'from' => 'no-reply@campusflow.test',
+    'from_name' => 'CampusFlow',
+],
+```
+
+Démonstration :
+
+1. Ouvrir `/mot-de-passe-oublie`.
+2. Saisir l’adresse d’un compte approuvé, par exemple `etudiant1@campusflow.test`.
+3. Ouvrir Mailpit et cliquer sur le lien reçu.
+4. Choisir un nouveau mot de passe, puis se connecter.
+
+Le lien expire au bout de **30 minutes** et ne peut être utilisé qu’une seule fois. Les jetons sont stockés hachés et les demandes sont limitées à **3 par adresse** sur une période de **15 minutes**.
 
 ---
 
@@ -224,6 +261,8 @@ Fichiers générés localement et non versionnés :
 - Sessions régénérées après connexion.
 - En-têtes de sécurité et politique de contenu (CSP) avec nonce.
 - Limitation des tentatives de connexion configurable.
+- Jetons de réinitialisation aléatoires, stockés hachés, expirants et à usage unique.
+- Limitation des demandes de réinitialisation par adresse et par période.
 - Suppression logique et corbeille pour les comptes et les cours.
 - L’administrateur ne voit jamais les mots de passe : il valide ou refuse uniquement les demandes.
 
@@ -251,6 +290,8 @@ Cette commande :
 - **PHP 8**
 - **FlightPHP 3**
 - **SQLite**
+- **PHPMailer** pour l’envoi des liens de réinitialisation
+- **Mailpit** avec Docker pour simuler la réception des e-mails
 - **HTML / CSS / JavaScript natifs**
 - Graphiques du tableau de bord réalisés en CSS, sans bibliothèque externe (compatible CSP)
 - **Composer** pour les dépendances

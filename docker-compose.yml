@@ -1,5 +1,3 @@
-version: '3.7'
-
 services:
     flight:
         image: php:8-alpine
@@ -11,3 +9,11 @@ services:
             - "8080:8080"
         volumes:
             - .:/var/www
+
+    mailpit:
+        image: axllent/mailpit:latest
+        container_name: campusflow-mailpit
+        ports:
+            - "1025:1025"
+            - "8025:8025"
+        restart: unless-stopped

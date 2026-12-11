@@ -19,10 +19,10 @@ ob_start();
     <div class="flash flash--success flash--auth" role="status">
       <span class="flash__icon" aria-hidden="true"><?= icon('check') ?></span>
       <div class="flash__body">
-        <p class="flash__label">Demande transmise</p>
+        <p class="flash__label">Demande envoyée</p>
         <p class="flash__msg">
-          Si un compte approuvé correspond à cette adresse, votre demande a été transmise
-          à l’administration. Votre mot de passe sera modifié après validation.
+          Si un compte approuvé correspond à cette adresse, un lien de réinitialisation
+          vient d’être envoyé. Pensez à vérifier vos courriers indésirables.
         </p>
       </div>
     </div>
@@ -42,8 +42,8 @@ ob_start();
     <?php endif; ?>
 
     <p class="muted form-intro">
-      Saisissez votre adresse et le nouveau mot de passe souhaité. Un administrateur
-      devra valider la demande avant que le changement ne prenne effet.
+      Saisissez l’adresse e-mail de votre compte. Vous recevrez un lien permettant
+      de choisir un nouveau mot de passe.
     </p>
 
     <form class="auth-form" method="post" action="<?= e(url('/mot-de-passe-oublie')) ?>" data-once>
@@ -55,20 +55,8 @@ ob_start();
           autocomplete="email" required autofocus>
       </div>
 
-      <div class="form-field">
-        <label class="form-label" for="mot_de_passe">Nouveau mot de passe</label>
-        <input class="form-input" type="password" id="mot_de_passe" name="mot_de_passe"
-          autocomplete="new-password" minlength="8" required>
-      </div>
-
-      <div class="form-field">
-        <label class="form-label" for="confirmation">Confirmation du mot de passe</label>
-        <input class="form-input" type="password" id="confirmation" name="confirmation"
-          autocomplete="new-password" minlength="8" required>
-      </div>
-
       <button class="btn btn--primary btn--block" type="submit" data-loading="Envoi...">
-        Envoyer la demande
+        Envoyer le lien
       </button>
     </form>
 

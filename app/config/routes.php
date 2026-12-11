@@ -29,6 +29,8 @@ $router->group('', function (Router $router) {
 	$router->get('/inscription-en-attente', [AuthController::class, 'showPending']);
 	$router->get('/mot-de-passe-oublie', [PasswordRequestController::class, 'showRequest']);
 	$router->post('/mot-de-passe-oublie', [PasswordRequestController::class, 'submit']);
+	$router->get('/reinitialisation', [PasswordRequestController::class, 'showReset']);
+	$router->post('/reinitialisation', [PasswordRequestController::class, 'reset']);
 	$router->get('/espace-etudiant', [AuthController::class, 'dashboardEtudiant']);
 	$router->get('/annonces', [AnnonceController::class, 'index']);
 	$router->get('/gestion-annonces', [AnnonceController::class, 'manage']);

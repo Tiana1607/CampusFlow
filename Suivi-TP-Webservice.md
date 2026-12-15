@@ -21,8 +21,8 @@
 | 5 | Validation et format d'erreur v1 | Fait | 20 | 05c73cf |
 | 6 | Pourquoi versionner (exercice) | Fait | 30 | 9d55b21 |
 | 7 | Version 2 | Fait | 60 | 71e805e |
-| 8 | Dépréciation de la v1 | Fait | 15 | |
-| 9 | Documentation | À faire | | |
+| 8 | Dépréciation de la v1 | Fait | 15 | d195800 |
+| 9 | Documentation | Fait | 10 |  |
 | 10 | Facultatif | À faire | | |
 
 ---

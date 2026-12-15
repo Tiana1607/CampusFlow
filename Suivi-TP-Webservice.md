@@ -20,8 +20,8 @@
 | 4 | POST, PUT, DELETE | Fait | 30 | 1ce8f70 |
 | 5 | Validation et format d'erreur v1 | Fait | 20 | 05c73cf |
 | 6 | Pourquoi versionner (exercice) | Fait | 30 | 9d55b21 |
-| 7 | Version 2 | Fait | 60 | |
-| 8 | Dépréciation de la v1 | À faire | | |
+| 7 | Version 2 | Fait | 60 | 71e805e |
+| 8 | Dépréciation de la v1 | Fait | 15 | |
 | 9 | Documentation | À faire | | |
 | 10 | Facultatif | À faire | | |
 
@@ -133,8 +133,24 @@ curl -s "http://localhost:8000/api/v2/commandes?page=1&limite=5&statut=payee"
 
 ### Partie 8 — En-têtes de dépréciation sur la v1
 
+```bash
+curl -i http://localhost:8000/api/v1/commandes
+curl -i http://localhost:8000/api/v9/commandes
 ```
-(commande + en-têtes reçus)
+
+```http
+HTTP/1.1 200 OK
+Deprecation: true
+Sunset: Wed, 30 Jun 2027 23:59:59 GMT
+Link: </api/v2/commandes>; rel="successor-version"
+Content-Type: application/json
+```
+
+```http
+HTTP/1.1 404 Not Found
+Content-Type: application/json
+
+{"erreur":"Route introuvable"}
 ```
 
 ---

@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/Reponse.php';
+require_once __DIR__ . '/DeprecationMiddleware.php';
 
 use app\api\v1\CommandeControllerV1;
 use app\api\v2\CommandeControllerV2;
@@ -12,7 +13,7 @@ $router->group('/api/v1', function (Router $router) {
     $router->post('/commandes', [CommandeControllerV1::class, 'creer']);
     $router->put('/commandes/@id:[0-9]+', [CommandeControllerV1::class, 'modifier']);
     $router->delete('/commandes/@id:[0-9]+', [CommandeControllerV1::class, 'supprimer']);
-});
+}, [new DeprecationMiddleware()]);
 
 $router->group('/api/v2', function (Router $router) {
     $router->get('/commandes', [CommandeControllerV2::class, 'lister']);

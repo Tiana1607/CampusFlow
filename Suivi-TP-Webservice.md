@@ -18,8 +18,8 @@
 | 2 | Première route API v1 | Fait | 20 | ff8e9d6 |
 | 3 | Codes HTTP et erreurs JSON | Fait | 20 | f70f347 |
 | 4 | POST, PUT, DELETE | Fait | 30 | 1ce8f70 |
-| 5 | Validation et format d'erreur v1 | Fait | 20 | |
-| 6 | Pourquoi versionner (exercice) | À faire | | |
+| 5 | Validation et format d'erreur v1 | Fait | 20 | 05c73cf |
+| 6 | Pourquoi versionner (exercice) | Fait | | |
 | 7 | Version 2 | À faire | | |
 | 8 | Dépréciation de la v1 | À faire | | |
 | 9 | Documentation | À faire | | |
@@ -139,12 +139,12 @@ Content-Type: application/json
 
 | # | Changement | Compatible ou cassant | Justification (1 phrase) |
 |---|------------|-----------------------|--------------------------|
-| 1 | Ajouter le champ `email` | | |
-| 2 | Renommer `date_cmd` en `date_commande` | | |
-| 3 | Passer `montant` à un objet `{valeur, devise}` | | |
-| 4 | Ajouter le paramètre facultatif `?statut=` | | |
-| 5 | Entourer la liste d'un objet `{ "data": [...] }` | | |
-| 6 | Renvoyer 404 au lieu d'une liste vide | | |
+| 1 | Ajouter le champ `email` | Compatible | Les clients qui n'utilisent pas ce nouveau champ peuvent continuer à lire les champs existants. |
+| 2 | Renommer `date_cmd` en `date_commande` | Cassant | Les clients qui attendent `date_cmd` ne trouveront plus cette propriété. |
+| 3 | Passer `montant` à un objet `{valeur, devise}` | Cassant | Le type de `montant` change d'un nombre à un objet et casse les clients qui le traitent comme un nombre. |
+| 4 | Ajouter le paramètre facultatif `?statut=` | Compatible | Les anciens appels sans ce paramètre gardent leur comportement et les clients peuvent choisir de l'utiliser. |
+| 5 | Entourer la liste d'un objet `{ "data": [...] }` | Cassant | Les clients qui attendent directement un tableau ne pourront plus parcourir la réponse. |
+| 6 | Renvoyer 404 au lieu d'une liste vide | Cassant | Les clients qui attendent un statut 200 et un tableau vide en cas d'absence doivent adapter leur traitement. |
 
 ---
 

@@ -16,8 +16,8 @@
 | 0 | Préparation | Fait | 10 | 66f779b |
 | 1 | Isoler le modèle | Fait | 10 | 66f779b |
 | 2 | Première route API v1 | Fait | 20 | ff8e9d6 |
-| 3 | Codes HTTP et erreurs JSON | Fait | 20 | |
-| 4 | POST, PUT, DELETE | À faire | | |
+| 3 | Codes HTTP et erreurs JSON | Fait | 20 | f70f347 |
+| 4 | POST, PUT, DELETE | Fait | 30 | |
 | 5 | Validation et format d'erreur v1 | À faire | | |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
 | 7 | Version 2 | À faire | | |
@@ -67,8 +67,43 @@ Content-Type: application/json
 
 ### Partie 4 — POST / PUT / DELETE
 
+```bash
+# Création : 201 + en-tête Location
+curl -i -X POST http://localhost:8000/api/v1/commandes \
+  -H "Content-Type: application/json" \
+  -d '{"client":"Rakoto","montant":15000,"statut":"en_attente","date_cmd":"2026-12-15"}'
+
+# Modification : 200
+curl -i -X PUT http://localhost:8000/api/v1/commandes/3 \
+  -H "Content-Type: application/json" \
+  -d '{"montant":18000,"statut":"payee","date_cmd":"2026-12-15"}'
+
+# Suppression : 204, sans corps
+curl -i -X DELETE http://localhost:8000/api/v1/commandes/3
+
+# JSON invalide : 400
+curl -i -X POST http://localhost:8000/api/v1/commandes \
+  -H "Content-Type: application/json" \
+  -d '{bad'
 ```
-(commandes + codes de statut obtenus)
+
+```http
+HTTP/1.1 201 Created
+Location: /api/v1/commandes/3
+Content-Type: application/json
+
+{"id":3}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"id":3,"etudiant_id":3,"statut":"terminee","statut_paiement":"paye",...}
+```
+
+```http
+HTTP/1.1 204 No Content
 ```
 
 ### Partie 5 — Validation (400)

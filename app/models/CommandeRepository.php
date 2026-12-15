@@ -252,6 +252,35 @@ final class CommandeRepository
         return $order;
     }
 
+    public function findActiveStudentByName(string $name): ?array
+    {
+        $statement = $this->db->prepare(
+            "SELECT id, nom, prenom, email
+             FROM users
+             WHERE role = 'etudiant'
+               AND actif = 1
+               AND deleted_at IS NULL
+               AND (nom = ? OR prenom = ? OR email = ?)
+             LIMIT 1"
+        );
+        $statement->execute([$name, $name, $name]);
+        $student = $statement->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($student) ? $student : null;
+    }
+
+    public function updateOrderApi(int $commandeId, string $statut, string $statutPaiement): bool
+    {
+        $statement = $this->db->prepare(
+            "UPDATE commandes
+             SET statut = ?, statut_paiement = ?, updated_at = datetime('now')
+             WHERE id = ? AND deleted_at IS NULL"
+        );
+        $statement->execute([$statut, $statutPaiement, $commandeId]);
+
+        return $statement->rowCount() === 1;
+    }
+
     public function findActiveStudent(int $userId): ?array
     {
         return $this->findActiveUser($userId, 'etudiant');

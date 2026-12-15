@@ -50,6 +50,26 @@ class Commande
         return $this->repo->findDetail($id);
     }
 
+    public function findActiveStudentByName(string $name): ?array
+    {
+        return $this->repo->findActiveStudentByName($name);
+    }
+
+    public function createApi(int $etudiantId): int
+    {
+        return $this->repo->insertOrder($etudiantId);
+    }
+
+    public function updateApi(int $commandeId, string $statut, string $statutPaiement): bool
+    {
+        return $this->repo->updateOrderApi($commandeId, $statut, $statutPaiement);
+    }
+
+    public function deleteApi(int $commandeId): bool
+    {
+        return $this->repo->markDeleted($commandeId);
+    }
+
     public function createFromQuote(int $userId, array $quoteLines): array
     {
         if ($quoteLines === []) {

@@ -28,7 +28,10 @@ class CommandeControllerV1
             'page' => 1,
         ], 100);
 
-        $this->app->json($result['items']);
+        $this->app->json(array_map(
+            [CommandePresenterV1::class, 'presenter'],
+            $result['items']
+        ));
     }
 
     public function lire(int $id): void

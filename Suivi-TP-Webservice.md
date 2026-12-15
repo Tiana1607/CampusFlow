@@ -20,7 +20,7 @@
 | 4 | POST, PUT, DELETE | Fait | 30 | 1ce8f70 |
 | 5 | Validation et format d'erreur v1 | Fait | 20 | 05c73cf |
 | 6 | Pourquoi versionner (exercice) | Fait | 30 | 9d55b21 |
-| 7 | Version 2 | À faire | | |
+| 7 | Version 2 | Fait | 60 | |
 | 8 | Dépréciation de la v1 | À faire | | |
 | 9 | Documentation | À faire | | |
 | 10 | Facultatif | À faire | | |
@@ -123,8 +123,12 @@ Content-Type: application/json
 
 ### Partie 7 — Liste v2 avec pagination et filtre
 
+```bash
+curl -s "http://localhost:8000/api/v2/commandes?page=1&limite=5&statut=payee"
 ```
-(commande + réponse)
+
+```json
+{"data":[{"id":1,"client":"Rasoa","montant":{"valeur":5000,"devise":"MGA"},"statut":"payee","date_commande":"2026-12-15"}],"meta":{"page":1,"limite":5,"total":1}}
 ```
 
 ### Partie 8 — En-têtes de dépréciation sur la v1
@@ -156,15 +160,15 @@ Quand la table est vide, l’API renvoie `[]`. C’est du JSON valide.
 
 **Partie 7 — Pourquoi n'est-il pas nécessaire de dupliquer le SQL entre la v1 et la v2 ?**
 
-…
+Les deux versions réutilisent le même modèle et le même repository pour lire les commandes; seuls leurs présentateurs adaptent la forme JSON.
 
 **Partie 7 — Où modifier le code si une nouvelle règle de validation apparaît ? Combien de fichiers sont concernés ?**
 
-…
+La règle se modifie une seule fois dans `Commande::valider()` (`app/models/Commande.php`). Les contrôleurs v1, v2 et web appellent cette méthode commune.
 
 **Partie 7 — Quel changement du cahier aurait pu être ajouté à la v1 sans la casser ? Pourquoi ne l'a-t-on pas fait ?**
 
-…
+Le filtre facultatif `?statut=` pouvait être ajouté à la v1 sans casser les appels existants; le TP le réserve à la v2 pour garder les contrats de versions distincts.
 
 ---
 
@@ -172,12 +176,12 @@ Quand la table est vide, l’API renvoie `[]`. C’est du JSON valide.
 
 | Appel testé | Réponse identique avant/après la v2 ? (oui/non) | Si non, correction apportée |
 |-------------|-----------------------------------------------|-----------------------------|
-| Liste | | |
-| Un élément | | |
-| Élément inexistant (404) | | |
-| Création | | |
-| Validation (400) | | |
-| Suppression | | |
+| Liste | Oui | |
+| Un élément | Oui | |
+| Élément inexistant (404) | Oui | |
+| Création | Oui (même format; l'id généré varie) | |
+| Validation (400) | Oui | |
+| Suppression | Oui | |
 
 ---
 

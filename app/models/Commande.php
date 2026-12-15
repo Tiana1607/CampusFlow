@@ -40,6 +40,16 @@ class Commande
         return $this->repo->paginateAll($filters, $perPage);
     }
 
+    public function lister(?string $statut = null, ?int $limite = null, int $decalage = 0): array
+    {
+        return $this->repo->lister($statut, $limite, $decalage);
+    }
+
+    public function compter(?string $statut = null): int
+    {
+        return $this->repo->compter($statut);
+    }
+
     public function findForStudent(int $id, int $userId): ?array
     {
         return $this->repo->findDetail($id, $userId);

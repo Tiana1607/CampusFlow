@@ -543,6 +543,69 @@ final class CommandeRepository
         return $code;
     }
 
+    public function lister(?string $statut = null, ?int $limite = null, int $decalage = 0): array
+    {
+        $conditions = ['c.deleted_at IS NULL'];
+        $params = [];
+
+        if ($statut !== null) {
+            if ($statut === 'payee') {
+                $conditions[] = "c.statut_paiement = 'paye'";
+            } else {
+                $conditions[] = 'c.statut = :statut';
+                $params[':statut'] = $statut;
+            }
+        }
+
+        $sql = 'SELECT c.id, c.etudiant_id, c.statut, c.statut_paiement, c.mode_paiement,
+                       c.paiement_confirme_par, c.paye_at, c.created_at, c.deleted_at,
+                       u.nom, u.prenom, u.email,
+                       COALESCE((SELECT SUM(lc.quantite * lc.prix_unitaire)
+                                 FROM lignes_commande lc WHERE lc.commande_id = c.id), 0) AS total,
+                       (SELECT COUNT(*) FROM lignes_commande lc WHERE lc.commande_id = c.id) AS lignes
+                FROM commandes c
+                INNER JOIN users u ON u.id = c.etudiant_id
+                WHERE ' . implode(' AND ', $conditions) . '
+                ORDER BY c.created_at DESC, c.id DESC';
+
+        if ($limite !== null) {
+            $sql .= ' LIMIT :limite OFFSET :decalage';
+        }
+
+        $statement = $this->db->prepare($sql);
+        foreach ($params as $key => $value) {
+            $statement->bindValue($key, $value, PDO::PARAM_STR);
+        }
+        if ($limite !== null) {
+            $statement->bindValue(':limite', $limite, PDO::PARAM_INT);
+            $statement->bindValue(':decalage', $decalage, PDO::PARAM_INT);
+        }
+        $statement->execute();
+
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function compter(?string $statut = null): int
+    {
+        $sql = 'SELECT COUNT(*)
+                FROM commandes c
+                INNER JOIN users u ON u.id = c.etudiant_id
+                WHERE c.deleted_at IS NULL';
+        $params = [];
+
+        if ($statut === 'payee') {
+            $sql .= " AND c.statut_paiement = 'paye'";
+        } elseif ($statut !== null) {
+            $sql .= ' AND c.statut = :statut';
+            $params[':statut'] = $statut;
+        }
+
+        $statement = $this->db->prepare($sql);
+        $statement->execute($params);
+
+        return (int) $statement->fetchColumn();
+    }
+
     private function paginate(
         string $where,
         array $params,

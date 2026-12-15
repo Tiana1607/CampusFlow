@@ -4,6 +4,21 @@ Base locale : `http://localhost:8000`
 
 Les exemples ci-dessous utilisent l'étudiant `Rakoto` présent dans les données de démonstration. Remplacez les identifiants par ceux de votre base. Les routes utilisent actuellement le modèle de commandes CampusFlow : le client doit correspondre à un étudiant actif, et le total d'une commande est calculé à partir de ses lignes.
 
+## Découverte de l'API
+
+`GET /api` liste les versions disponibles et leur état.
+
+```bash
+curl -i http://localhost:8000/api
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"versions":[{"version":"v1","etat":"dépréciée","url":"/api/v1"},{"version":"v2","etat":"stable","url":"/api/v2"}]}
+```
+
 ## Routes v1
 
 Sur les routes v1 existantes, les réponses avec corps sont en JSON et les erreurs utilisent la forme `{ "erreur": "message" }`. Les réponses de ces routes portent aussi les en-têtes `Deprecation`, `Sunset` et `Link`.

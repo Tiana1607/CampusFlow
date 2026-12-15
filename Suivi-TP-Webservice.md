@@ -22,8 +22,8 @@
 | 6 | Pourquoi versionner (exercice) | Fait | 30 | 9d55b21 |
 | 7 | Version 2 | Fait | 60 | 71e805e |
 | 8 | Dépréciation de la v1 | Fait | 15 | d195800 |
-| 9 | Documentation | Fait | 10 |  |
-| 10 | Facultatif | À faire | | |
+| 9 | Documentation | Fait | 10 | 8680a3b |
+| 10 | Facultatif | Fait | 30 | |
 
 ---
 
@@ -153,6 +153,19 @@ Content-Type: application/json
 {"erreur":"Route introuvable"}
 ```
 
+### Partie 10 — Découverte des versions
+
+```bash
+curl -i http://localhost:8000/api
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"versions":[{"version":"v1","etat":"dépréciée","url":"/api/v1"},{"version":"v2","etat":"stable","url":"/api/v2"}]}
+```
+
 ---
 
 ## 3. Exercice de la partie 6 : classement des changements
@@ -217,6 +230,7 @@ L'IA est autorisée. Notez chaque usage significatif.
 
 | Partie | Outil utilisé | Demande formulée (résumé) | Réponse utilisée telle quelle, adaptée ou rejetée ? | Vérification faite (test, lecture, curl) |
 |--------|---------------|---------------------------|------------------------------------------------------|-------------------------------------------|
+| 10 | Copilot | Ajouter une route de découverte des versions API | Adaptée | Réponse `GET /api` vérifiée avec curl |
 | | | | | |
 | | | | | |
 | | | | | |

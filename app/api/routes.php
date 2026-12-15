@@ -7,6 +7,15 @@ use app\api\v1\CommandeControllerV1;
 use app\api\v2\CommandeControllerV2;
 use flight\net\Router;
 
+$router->get('/api', static function (): void {
+    Reponse::ok([
+        'versions' => [
+            ['version' => 'v1', 'etat' => 'dépréciée', 'url' => '/api/v1'],
+            ['version' => 'v2', 'etat' => 'stable', 'url' => '/api/v2'],
+        ],
+    ]);
+});
+
 $router->group('/api/v1', function (Router $router) {
     $router->get('/commandes', [CommandeControllerV1::class, 'lister']);
     $router->get('/commandes/@id:[0-9]+', [CommandeControllerV1::class, 'lire']);

@@ -185,7 +185,7 @@ ob_start();
                                                 <button class="btn btn--secondary btn--sm" type="submit"><?= icon('check') ?> Restaurer</button>
                                             </form>
                                         <?php else: ?>
-                                            <a class="btn btn--secondary btn--sm" href="<?= e(url('/catalogue-admin/produits/' . $id . '/modifier'))">
+                                            <a class="btn btn--secondary btn--sm" href="<?= e(url('/catalogue-admin/produits/' . $id . '/modifier')) ?>">
                                                 <?= icon('edit') ?> Modifier
                                             </a>
                                             <form method="post" action="<?= e(url('/catalogue-admin/produits/' . $id . '/statut')) ?>">

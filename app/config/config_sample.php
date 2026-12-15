@@ -24,7 +24,7 @@ define('MAIL_FROM_NAME', 'CampusFlow');
 
 // Jetons de vérification e-mail
 define('EMAIL_TOKEN_TTL_MINUTES', 1440);       // 24 h
-define('EMAIL_RESEND_COOLDOWN_SECONDS', 60);   // 1 renvoi par minute
+define('EMAIL_RESEND_COOLDOWN_SECONDS', 30);   // 30 s entre deux renvois
 define('EMAIL_RESEND_MAX_PER_HOUR', 5);
 
 error_reporting(E_ALL);

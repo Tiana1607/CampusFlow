@@ -6,6 +6,7 @@ use app\models\Journal;
 use app\models\Notification;
 use app\models\Token;
 use app\models\User;
+use app\utils\EmailCooldown;
 use app\utils\Mailer;
 use app\utils\MailTemplates;
 use app\utils\Session;
@@ -80,7 +81,7 @@ class EmailVerificationController
         $email = $this->app->request()->query->email ?? Session::get('_pending_email', '');
         $email = is_string($email) ? strtolower(trim($email)) : '';
 
-        $this->renderResend($email, null);
+        $this->renderResend($email, null, null, EmailCooldown::remaining());
     }
 
     public function resend(): void
@@ -95,6 +96,21 @@ class EmailVerificationController
 
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $this->renderResend($email, 'Veuillez saisir une adresse e-mail valide.');
+            return;
+        }
+
+        // Cooldown de 30 s entre deux demandes, mémorisé en session pour
+        // s'appliquer de la même façon à toutes les adresses (anti-énumération).
+        $remaining = EmailCooldown::remaining();
+
+        if ($remaining > 0) {
+            $this->renderResend(
+                $email,
+                null,
+                'Une demande de renvoi a déjà été effectuée. Merci de patienter encore '
+                . $remaining . ' seconde' . ($remaining > 1 ? 's' : '') . '.',
+                $remaining
+            );
             return;
         }
 
@@ -127,11 +143,14 @@ class EmailVerificationController
             }
         }
 
+        EmailCooldown::start();
+
         // Réponse volontairement neutre pour éviter l'énumération de comptes.
         $this->renderResend(
             $email,
             null,
-            'Si un compte non confirmé existe pour cette adresse, un nouvel e-mail vient d’être envoyé.'
+            'Si un compte non confirmé existe pour cette adresse, un nouvel e-mail vient d’être envoyé.',
+            EmailCooldown::seconds()
         );
     }
 
@@ -253,7 +272,7 @@ class EmailVerificationController
     {
         $cooldown = defined('EMAIL_RESEND_COOLDOWN_SECONDS')
             ? max(0, (int) EMAIL_RESEND_COOLDOWN_SECONDS)
-            : 60;
+            : 30;
         $maxPerHour = defined('EMAIL_RESEND_MAX_PER_HOUR')
             ? max(1, (int) EMAIL_RESEND_MAX_PER_HOUR)
             : 5;
@@ -311,12 +330,13 @@ class EmailVerificationController
         ]);
     }
 
-    private function renderResend(string $email, ?string $error, ?string $notice = null): void
+    private function renderResend(string $email, ?string $error, ?string $notice = null, int $cooldown = 0): void
     {
         $this->app->render('auth/resend-verification', [
             'email' => $email,
             'error' => $error,
             'notice' => $notice,
+            'cooldown' => max(0, $cooldown),
             'flashes' => Session::flashes(),
             'csrf' => Session::csrfToken(),
             'nonce' => $this->app->get('csp_nonce'),

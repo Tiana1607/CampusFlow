@@ -1,6 +1,7 @@
 <?php
 
 $email = (string) ($email ?? '');
+$cooldown = max(0, (int) ($cooldown ?? 0));
 $flashes = is_array($flashes ?? null) ? $flashes : [];
 $csrf = (string) ($csrf ?? '');
 $pageTitle = 'Vérifiez votre e-mail';
@@ -31,13 +32,16 @@ ob_start();
     Le lien est valable 24 heures. Pensez à vérifier vos spams.
   </p>
 
-  <form class="auth-form" method="post" action="<?= e(url('/renvoyer-verification')) ?>" data-once>
+  <form class="auth-form" method="post" action="<?= e(url('/renvoyer-verification')) ?>"
+    data-once data-resend-cooldown="<?= $cooldown ?>">
     <input type="hidden" name="_token" value="<?= e($csrf) ?>">
     <input type="hidden" name="email" value="<?= e($email) ?>">
 
     <button class="btn btn--secondary btn--block" type="submit" data-loading="Envoi...">
-      <?= icon('message') ?> Renvoyer l’e-mail de confirmation
+      <?= icon('message') ?> <span data-cooldown-label>Renvoyer l’e-mail de confirmation</span>
     </button>
+
+    <p class="form-hint" data-cooldown-hint aria-live="polite" <?= $cooldown > 0 ? '' : 'hidden' ?>></p>
   </form>
 
   <div class="state-actions">

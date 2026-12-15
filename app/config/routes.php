@@ -21,6 +21,10 @@ use flight\net\Router;
 require_once __DIR__ . '/../api/routes.php';
 
 $app->map('notFound', function () use ($app): void {
+	if (str_starts_with($app->request()->url, '/api')) {
+		Reponse::erreur('Route introuvable', 404);
+		return;
+	}
 	$app->halt(404, $app->view()->fetch('errors/404'));
 });
 

@@ -16,7 +16,7 @@
 | 0 | Préparation | Fait | 10 | 66f779b |
 | 1 | Isoler le modèle | Fait | 10 | 66f779b |
 | 2 | Première route API v1 | Fait | 20 | ff8e9d6 |
-| 3 | Codes HTTP et erreurs JSON | À faire | | |
+| 3 | Codes HTTP et erreurs JSON | Fait | 20 | |
 | 4 | POST, PUT, DELETE | À faire | | |
 | 5 | Validation et format d'erreur v1 | À faire | | |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
@@ -46,8 +46,23 @@ Content-Type: application/json
 
 ### Partie 3 — 404 JSON
 
+```bash
+curl -i http://localhost:8000/api/v1/commandes/99999
+curl -i http://localhost:8000/api/v1/inconnu
 ```
-(commande + réponse)
+
+```http
+HTTP/1.1 404 Not Found
+Content-Type: application/json
+
+{"erreur":"Commande introuvable"}
+```
+
+```http
+HTTP/1.1 404 Not Found
+Content-Type: application/json
+
+{"erreur":"Route introuvable"}
 ```
 
 ### Partie 4 — POST / PUT / DELETE

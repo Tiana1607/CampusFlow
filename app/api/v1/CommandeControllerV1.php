@@ -36,10 +36,10 @@ class CommandeControllerV1
         $commande = $this->commandes->findForManager($id);
 
         if ($commande === null) {
-            $this->app->json(['erreur' => 'Commande introuvable'], 404);
+            \Reponse::erreur('Commande introuvable', 404);
             return;
         }
 
-        $this->app->json($commande);
+        \Reponse::ok($commande);
     }
 }

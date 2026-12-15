@@ -2,6 +2,7 @@
 
 use app\controllers\AnnonceController;
 use app\controllers\AuthController;
+use app\controllers\CatalogueController;
 use app\controllers\CommandeController;
 use app\controllers\DemandeCompteController;
 use app\controllers\EmploiDuTempsController;
@@ -50,6 +51,16 @@ $router->group('', function (Router $router) {
 	$router->post('/evenements/@id/supprimer', [EvenementController::class, 'delete']);
 	$router->post('/evenements/@id/restaurer', [EvenementController::class, 'restore']);
 	$router->get('/evenements/@id', [EvenementController::class, 'show']);
+	$router->get('/catalogue', [CatalogueController::class, 'index']);
+	$router->get('/catalogue-produit', [CatalogueController::class, 'show']);
+	$router->get('/catalogue-creer', [CatalogueController::class, 'create']);
+	$router->post('/catalogue-creer', [CatalogueController::class, 'store']);
+	$router->get('/catalogue-modifier', [CatalogueController::class, 'edit']);
+	$router->post('/catalogue-modifier', [CatalogueController::class, 'update']);
+	$router->post('/catalogue-supprimer', [CatalogueController::class, 'delete']);
+	$router->post('/catalogue-restaurer', [CatalogueController::class, 'restore']);
+	$router->post('/catalogue-statut', [CatalogueController::class, 'toggleStatut']);
+
 	$router->get('/commandes/nouvelle', [CommandeController::class, 'catalogue']);
 	$router->post('/commandes/previsualiser', [CommandeController::class, 'preview']);
 	$router->post('/commandes', [CommandeController::class, 'store']);

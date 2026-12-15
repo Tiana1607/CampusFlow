@@ -71,17 +71,17 @@ La vente reste volontairement simple : paiement en espèces au guichet, puis con
 
 ### Développeur 2 — Catalogue et interface
 
-- [ ] Définir les écrans du catalogue : liste, détail et formulaire de création/modification réservé aux rôles autorisés ; distinguer clairement services et billets.
-- [ ] Ajouter les routes et vues du catalogue selon les conventions FlightPHP déjà utilisées.
-- [ ] Ajouter recherche, filtre par catégorie/statut, tri et pagination côté serveur.
-- [ ] Ajouter les états vides, retours de succès/erreur et confirmations de suppression.
-- [ ] Prévoir l'affichage mobile et des libellés accessibles.
+- [x] Définir les écrans du catalogue : liste, détail et formulaire de création/modification réservé aux rôles autorisés ; distinguer clairement services et billets.
+- [x] Ajouter les routes et vues du catalogue selon les conventions FlightPHP déjà utilisées.
+- [x] Ajouter recherche, filtre par catégorie/statut, tri et pagination côté serveur.
+- [x] Ajouter les états vides, retours de succès/erreur et confirmations de suppression.
+- [x] Prévoir l'affichage mobile et des libellés accessibles.
 
 ### Ensemble — intégration
 
-- [ ] Vérifier qu'un étudiant peut consulter les articles actifs, mais ne peut pas modifier le catalogue.
-- [ ] Vérifier qu'un article désactivé n'est plus achetable, tout en restant visible dans l'historique des commandes.
-- [ ] Vérifier qu'un billet est lié à un événement existant et que sa capacité correspond à celle de l'événement.
+- [x] Vérifier qu'un étudiant peut consulter les articles actifs, mais ne peut pas modifier le catalogue.
+- [x] Vérifier qu'un article désactivé n'est plus achetable, tout en restant visible dans l'historique des commandes.
+- [x] Vérifier qu'un billet est lié à un événement existant et que sa capacité correspond à celle de l'événement.
 
 ---
 
@@ -112,11 +112,11 @@ La vente reste volontairement simple : paiement en espèces au guichet, puis con
 
 ### Ensemble — tests d'isolation
 
-- [ ] Tester qu'un étudiant ne peut ni consulter ni modifier une commande appartenant à un autre.
-- [ ] Tester une commande avec au moins deux lignes et vérifier le calcul du total.
-- [ ] Vérifier qu'une modification ultérieure du tarif ne modifie pas le prix déjà enregistré dans la ligne.
-- [ ] Tester le cycle de paiement simplifié : commande non payée, confirmation par le rôle autorisé, billet disponible après confirmation.
-- [ ] Tester que la capacité d'un événement ne peut pas être dépassée, y compris si deux commandes sont confirmées presque en même temps.
+- [x] Tester qu'un étudiant ne peut ni consulter ni modifier une commande appartenant à un autre.
+- [x] Tester une commande avec au moins deux lignes et vérifier le calcul du total.
+- [x] Vérifier qu'une modification ultérieure du tarif ne modifie pas le prix déjà enregistré dans la ligne.
+- [x] Tester le cycle de paiement simplifié : commande non payée, confirmation par le rôle autorisé, billet disponible après confirmation.
+- [x] Tester que la capacité d'un événement ne peut pas être dépassée, y compris si deux commandes sont confirmées presque en même temps.
 
 ---
 

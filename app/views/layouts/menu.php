@@ -22,14 +22,12 @@ $pilotage = array_values(array_filter(
   static fn(array $item): bool => $item['href'] !== '#'
 ));
 
-if ($role === 'etudiant') {
-  $pilotage[] = [
-    'key' => 'catalogue',
-    'label' => 'Catalogue',
-    'icon' => 'file',
-    'href' => url('/commandes/nouvelle'),
-  ];
-}
+$pilotage[] = [
+  'key' => 'catalogue',
+  'label' => 'Catalogue',
+  'icon' => 'file',
+  'href' => url('/catalogue'),
+];
 
 $pilotage[] = [
   'key' => 'commandes',

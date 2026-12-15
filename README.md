@@ -1,6 +1,6 @@
 # CampusFlow
 
-CampusFlow est une application web de gestion de vie universitaire développée avec **PHP 8** et le micro-framework **FlightPHP 3**. Elle centralise les annonces, les événements, les emplois du temps, les salles, les notifications et l’administration des comptes.
+CampusFlow est une application web de gestion de vie universitaire développée avec **PHP 8** et le micro-framework **FlightPHP 3**. Elle centralise les annonces, les événements, la vente de services et de billets, les notifications et l’administration des comptes.
 
 L’application fonctionne avec **SQLite** : aucune installation de serveur de base de données n’est nécessaire.
 
@@ -36,8 +36,7 @@ L’application fonctionne avec **SQLite** : aucune installation de serveur de b
 - Tableau de bord personnalisé.
 - Consultation des annonces publiées.
 - Consultation des événements, de leur détail et des participants.
-- Emploi du temps de son groupe.
-- Consultation des salles.
+- Commande de services et de billets, puis suivi de ses commandes.
 - Notifications et profil personnel.
 - Changement d’e-mail confirmé par un lien envoyé à la nouvelle adresse.
 - Demande de changement de mot de passe traitée par l’administration.
@@ -47,14 +46,13 @@ L’application fonctionne avec **SQLite** : aucune installation de serveur de b
 - Tableau de bord avec statistiques et activités récentes.
 - Gestion des annonces : création, modification, suppression logique, corbeille et restauration.
 - Gestion des événements.
-- Gestion de l’emploi du temps lorsqu’il dispose du droit `peut_gerer_planning`.
-- Gestion des salles.
+- Traitement des commandes : prise en charge, paiement en espèces au guichet, finalisation ou refus.
 - Consultation des notifications et du profil.
 
 ### Administrateur
 
 - Tableau de bord global avec statistiques et graphiques CSS.
-- Gestion des salles et bâtiments.
+- Gestion du catalogue de services et de catégories.
 - Gestion des comptes :
   - consultation des inscriptions en attente de confirmation e-mail ;
   - approbation ou refus des comptes déjà confirmés ;
@@ -197,7 +195,7 @@ password123
 | Rôle | E-mail | Statut | Particularité |
 |---|---|---|---|
 | Administrateur | `admin@campusflow.test` | Approuvé | Accès complet à l’administration |
-| Responsable | `responsable@campusflow.test` | Approuvé | Droit de gestion de l’emploi du temps |
+| Responsable | `responsable@campusflow.test` | Approuvé | Traitement des commandes au guichet |
 | Étudiant | `etudiant1@campusflow.test` | Approuvé | Groupe `L2-G1` |
 | Étudiant | `etudiant2@campusflow.test` | Approuvé | Groupe `L2-G1` |
 | Compte en attente | `enattente@campusflow.test` | En attente | E-mail déjà confirmé, à approuver par un administrateur |
@@ -222,14 +220,14 @@ Le compte `enattente@campusflow.test` permet de démontrer la validation manuell
 
 1. Se connecter avec `responsable@campusflow.test`.
 2. Créer une annonce et un événement.
-3. Gérer l’emploi du temps : création, modification, suppression puis restauration d’un cours.
-4. Vérifier que les actions de gestion des cours apparaissent dans le journal d’activité.
+3. Ouvrir **Commandes**, confirmer le paiement en espèces au guichet puis prendre en charge la commande.
+4. Vérifier que les actions sur les commandes apparaissent dans le journal d’activité.
 
 ### 3. Étudiant
 
 1. Se connecter avec `etudiant1@campusflow.test`.
 2. Consulter le tableau de bord et les annonces.
-3. Ouvrir l’emploi du temps du groupe `L2-G1`.
+3. Depuis le **Catalogue**, commander un service et un billet d’événement, puis suivre la commande.
 4. Consulter le détail d’un événement et la liste des participants.
 5. Consulter les notifications et le profil.
 6. Depuis le profil, envoyer un lien de confirmation vers une nouvelle adresse e-mail puis ouvrir le lien reçu dans Mailpit.
@@ -299,7 +297,7 @@ Fichiers générés localement et non versionnés :
 - Limitation des tentatives de connexion configurable.
 - Jetons de réinitialisation aléatoires, stockés hachés, expirants et à usage unique.
 - Limitation des demandes de réinitialisation par adresse et par période.
-- Suppression logique et corbeille pour les comptes et les cours.
+- Suppression logique et corbeille pour les comptes, produits et commandes.
 - Blocage d’adresses e-mail avec désactivation du compte associé.
 - L’administrateur ne voit jamais les mots de passe : il valide ou refuse uniquement les demandes.
 
@@ -320,6 +318,14 @@ php app/database/migrate.php
 ```
 
 La migration du catalogue, des commandes et des billets est enregistrée dans `schema_migrations` et ne s'applique qu'une fois. Elle conserve les tables et inscriptions existantes.
+
+Les modules « emploi du temps » et « salles » ont été retirés du schéma et de l'interface. Une base existante est nettoyée par une migration dédiée, idempotente :
+
+```bash
+php app/database/migrate_remove_emploi_du_temps.php
+```
+
+Elle supprime les tables `cours` et `salles`, la colonne `users.peut_gerer_planning`, la colonne `signalements.salle_id` et les traces du journal liées aux cours.
 
 Pour supprimer explicitement la base locale et recréer toutes les données de démonstration, il faut passer l'option destructive :
 

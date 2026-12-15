@@ -2,7 +2,7 @@
 
 ## Objectif
 
-Faire évoluer CampusFlow sans repartir de zéro : un étudiant devient le client, le catalogue représente les services payants du campus, une inscription à un événement peut devenir un billet, et une demande d'achat devient une commande. Les annonces, emplois du temps, salles et notifications restent en place comme modules complémentaires.
+Faire évoluer CampusFlow sans repartir de zéro : un étudiant devient le client, le catalogue représente les services payants du campus, une inscription à un événement peut devenir un billet, et une demande d'achat devient une commande. Les annonces et les notifications restent en place comme modules complémentaires.
 
 La vente reste volontairement simple : paiement en espèces au guichet, puis confirmation manuelle par un responsable. Il n'y a ni portefeuille, ni solde utilisateur, ni passerelle bancaire. Les montants sont en Ariary (MGA) ; les tarifs du jeu de démonstration sont fictifs et à valider par l'établissement.
 

@@ -8,21 +8,13 @@
 
 PRAGMA foreign_keys = ON;
 
--- Salles
-INSERT INTO salles (nom, batiment, capacite, statut) VALUES
-    ('A101',        'Bâtiment A', 40,  'disponible'),
-    ('A102',        'Bâtiment A', 35,  'disponible'),
-    ('B201',        'Bâtiment B', 60,  'maintenance'),
-    ('Salle info 1','Bâtiment C', 30,  'disponible'),
-    ('Amphi 1',     'Bâtiment B', 200, 'disponible');
-
 -- Annonces
 INSERT INTO annonces (titre, contenu, auteur_id, statut, published_at) VALUES
     ('Bienvenue sur CampusFlow',
-     'La plateforme est ouverte. Retrouvez ici les annonces, événements et emplois du temps.',
+     'La plateforme est ouverte. Retrouvez ici les annonces, événements et services du campus.',
      2, 'publie', datetime('now', '-5 days')),
-    ('Maintenance de la salle B201',
-     'La salle B201 est fermée pour travaux jusqu''à nouvel ordre. Les cours sont déplacés en Amphi 1.',
+    ('Maintenance du bâtiment B',
+     'Le bâtiment B est fermé pour travaux jusqu''à nouvel ordre. Les activités sont déplacées vers le bâtiment C.',
      2, 'publie', datetime('now', '-1 day')),
     ('Calendrier des vacances (brouillon)',
      'Le calendrier sera publié après validation de la direction.',
@@ -39,7 +31,7 @@ INSERT INTO evenements (titre, description, date_debut, date_fin, lieu, capacite
      'Atelier pratique, places limitées.',
      datetime('now', '+7 days', 'start of day', '+9 hours'),
      datetime('now', '+7 days', 'start of day', '+12 hours'),
-     'Salle info 1', 2, 'publie', 2),
+     'Amphi 2', 2, 'publie', 2),
     ('Réunion de rentrée',
      'Réunion terminée.',
      datetime('now', '-10 days', 'start of day', '+10 hours'),
@@ -110,25 +102,17 @@ JOIN evenements e ON e.id = p.evenement_id
 WHERE lc.commande_id = 1
   AND p.type = 'billet';
 
--- Emplois du temps (groupe L2-G1)
-INSERT INTO cours (intitule, date, heure_debut, heure_fin, salle_id, groupe, infos) VALUES
-    ('Programmation web',  date('now', '+1 day'), '08:00', '10:00', 4, 'L2-G1', 'Apporter un ordinateur portable'),
-    ('Base de données',    date('now', '+1 day'), '10:15', '12:15', 1, 'L2-G1', NULL),
-    ('Génie logiciel',     date('now', '+2 days'), '08:00', '10:00', 2, 'L2-G1', NULL),
-    ('Anglais technique',  date('now', '+3 days'), '14:00', '16:00', 1, 'L2-G1', 'Contrôle continu'),
-    ('Algorithmique',      date('now', '+1 day'), '08:00', '10:00', 1, 'L2-G2', NULL);
-
 -- Signalements
-INSERT INTO signalements (titre, description, salle_id, localisation, priorite, statut, auteur_id, responsable_id, resolution) VALUES
+INSERT INTO signalements (titre, description, localisation, priorite, statut, auteur_id, responsable_id, resolution) VALUES
     ('Vidéoprojecteur en panne',
-     'Le vidéoprojecteur de la salle A101 ne s''allume plus.',
-     1, NULL, 'haute', 'en_cours', 3, 2, NULL),
+     'Le vidéoprojecteur ne s''allume plus.',
+     'Bâtiment A, A101', 'haute', 'en_cours', 3, 2, NULL),
     ('Ampoule grillée dans le couloir',
      'Plusieurs ampoules sont grillées au premier étage.',
-     NULL, 'Bâtiment A, 1er étage', 'basse', 'nouveau', 4, NULL, NULL),
+     'Bâtiment A, 1er étage', 'basse', 'nouveau', 4, NULL, NULL),
     ('Fuite d''eau',
-     'Une fuite d''eau au plafond de la salle B201.',
-     3, NULL, 'urgente', 'resolu', 3, 2, 'Fuite réparée par le service technique.');
+     'Une fuite d''eau au plafond du bâtiment B.',
+     'Bâtiment B, B201', 'urgente', 'resolu', 3, 2, 'Fuite réparée par le service technique.');
 
 INSERT INTO historique (objet_type, objet_id, ancien_statut, nouveau_statut, auteur_id, commentaire, created_at) VALUES
     ('signalement', 1, 'nouveau',  'en_cours', 2, 'Pris en charge, technicien prévenu.', datetime('now', '-1 day')),
@@ -147,7 +131,7 @@ INSERT INTO historique (objet_type, objet_id, ancien_statut, nouveau_statut, aut
 
 -- Notifications
 INSERT INTO notifications (user_id, message, lien, lu, created_at) VALUES
-    (3, 'Nouvelle annonce : Maintenance de la salle B201', '/annonces/2', 0, datetime('now', '-1 day')),
+    (3, 'Nouvelle annonce : Maintenance du bâtiment B', '/annonces/2', 0, datetime('now', '-1 day')),
     (3, 'Votre inscription à « Conférence sur l''intelligence artificielle » est confirmée.', '/evenements/1', 1, datetime('now', '-2 days')),
     (4, 'Votre demande « Changement de groupe » a été refusée.', '/demandes/2', 0, datetime('now', '-2 days')),
     (4, 'Votre demande « Certificat de scolarité » a été acceptée.', '/demandes/3', 0, datetime('now', '-1 day')),

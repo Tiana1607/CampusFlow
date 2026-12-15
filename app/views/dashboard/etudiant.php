@@ -3,7 +3,6 @@ $nomComplet = trim((string) $user['prenom'] . ' ' . (string) $user['nom']);
 $flashes = is_array($flashes ?? null) ? $flashes : [];
 $csrf = (string) ($csrf ?? '');
 $stats = is_array($stats ?? null) ? $stats : [];
-$cours = is_array($cours ?? null) ? $cours : [];
 $annonces = is_array($annonces ?? null) ? $annonces : [];
 $evenements = is_array($evenements ?? null) ? $evenements : [];
 $groupe = (string) ($groupe ?? '');
@@ -31,10 +30,7 @@ ob_start();
     </div>
 
     <div class="page-head__actions">
-        <a class="btn btn--primary" href="<?= e(url('/emploi-du-temps')) ?>">
-            <?= icon('clock') ?> Mon emploi du temps
-        </a>
-        <a class="btn btn--ghost" href="<?= e(url('/profil')) ?>">
+        <a class="btn btn--primary" href="<?= e(url('/profil')) ?>">
             <?= icon('user') ?> Mon profil
         </a>
     </div>
@@ -59,50 +55,6 @@ ob_start();
 
 <div class="grid grid--main">
     <div class="stack">
-        <section class="card">
-            <div class="card__head">
-                <div>
-                    <p class="card__title">Prochains cours</p>
-                    <p class="card__sub">Votre emploi du temps à venir</p>
-                </div>
-                <a class="card__link" href="<?= e(url('/emploi-du-temps')) ?>">Tout voir <?= icon('arrow-right') ?></a>
-            </div>
-            <div class="card__body">
-                <?php if ($cours === []): ?>
-                    <?php partial('empty_state', [
-                        'icon' => 'clock',
-                        'title' => 'Aucun cours à venir',
-                        'text' => $groupe !== ''
-                            ? 'Aucun cours n’est programmé pour votre groupe pour le moment.'
-                            : 'Aucun groupe ne vous est encore attribué.',
-                    ]); ?>
-                <?php else: ?>
-                    <div class="schedule">
-                        <?php foreach ($cours as $item): ?>
-                            <?php $timestamp = strtotime((string) $item['date']); ?>
-                            <div class="schedule__row">
-                                <span class="schedule__time">
-                                    <?= e((string) $item['heure_debut']) ?>
-                                </span>
-                                <span class="schedule__bar"></span>
-                                <div class="schedule__body">
-                                    <a class="schedule__title" href="<?= e(url('/cours?id=' . (int) $item['id'])) ?>">
-                                        <?= e((string) $item['intitule']) ?>
-                                    </a>
-                                    <p class="schedule__room">
-                                        <?= $timestamp !== false ? e(date_fr($timestamp)) : e((string) $item['date']) ?>
-                                        <?php if (!empty($item['salle_nom'])): ?>
-                                            · <?= e((string) $item['salle_nom']) ?>
-                                        <?php endif; ?>
-                                    </p>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endif; ?>
-            </div>
-        </section>
-
         <section class="card">
             <div class="card__head">
                 <div>
@@ -197,9 +149,6 @@ ob_start();
             <div class="hero__actions">
                 <a class="btn btn--soft btn--sm" href="<?= e(url('/notifications')) ?>">
                     <?= icon('bell') ?> Notifications
-                </a>
-                <a class="btn btn--soft btn--sm" href="<?= e(url('/salles')) ?>">
-                    <?= icon('building') ?> Salles
                 </a>
                 <a class="btn btn--soft btn--sm" href="<?= e(url('/profil')) ?>">
                     <?= icon('user') ?> Profil

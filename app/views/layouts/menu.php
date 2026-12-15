@@ -15,7 +15,6 @@ $pilotage = [
   ['key' => 'dashboard', 'label' => 'Tableau de bord', 'icon' => 'home', 'href' => $dashboardUrl],
   ['key' => 'annonces', 'label' => 'Annonces', 'icon' => 'megaphone', 'href' => $role === 'etudiant' ? url('/annonces') : ($role === 'responsable' ? url('/gestion-annonces') : '#')],
   ['key' => 'evenements', 'label' => 'Événements', 'icon' => 'calendar', 'href' => in_array($role, ['etudiant', 'responsable'], true) ? url('/evenements') : '#'],
-  ['key' => 'emploi-du-temps', 'label' => 'Emploi du temps', 'icon' => 'clock', 'href' => url('/emploi-du-temps')],
 ];
 $pilotage = array_values(array_filter(
   $pilotage,
@@ -35,15 +34,6 @@ $pilotage[] = [
   'icon' => 'clipboard',
   'href' => url('/commandes'),
 ];
-
-if ($role !== 'admin') {
-  $pilotage[] = [
-    'key' => 'salles',
-    'label' => 'Salles',
-    'icon' => 'building',
-    'href' => url('/salles'),
-  ];
-}
 
 $compte = [
   [
@@ -89,7 +79,6 @@ if ($role === 'admin') {
         'href' => url('/demandes-compte'),
         'badge' => ($pendingDemandes ?? 0) > 0 ? (string) $pendingDemandes : null,
       ],
-      ['key' => 'salles', 'label' => 'Salles & bâtiments', 'icon' => 'building', 'href' => url('/salles')],
       ['key' => 'emails-bloques', 'label' => 'E-mails bloqués', 'icon' => 'shield', 'href' => url('/emails-bloques')],
       ['key' => 'journal', 'label' => 'Journal d’activité', 'icon' => 'chart', 'href' => url('/journal')],
     ],

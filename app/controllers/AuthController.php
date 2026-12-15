@@ -1,7 +1,6 @@
 <?php
 namespace app\controllers;
 
-use app\models\Cours;
 use app\models\EmailBloque;
 use app\models\Journal;
 use app\models\LoginAttempt;
@@ -36,8 +35,6 @@ class AuthController
 
     private Notification $notifications;
 
-    private Cours $cours;
-
     private TableauDeBord $dashboards;
 
     private Parametre $parametres;
@@ -57,7 +54,6 @@ class AuthController
         $this->users = new User($db);
         $this->attempts = new LoginAttempt($db);
         $this->notifications = new Notification($db);
-        $this->cours = new Cours($db);
         $this->dashboards = new TableauDeBord($db);
         $this->parametres = new Parametre($db);
         $this->tokens = new Token($db);
@@ -409,17 +405,8 @@ class AuthController
         ];
 
         if ($role === 'etudiant') {
-            $data['cours'] = $groupe !== '' ? $this->cours->upcomingForGroup($groupe, 5) : [];
-            $data['coursAVenir'] = $groupe !== '' ? $this->cours->countUpcomingForGroup($groupe) : 0;
             $data['groupe'] = $groupe;
             $data['stats'] = [
-                [
-                    'label' => 'Cours à venir',
-                    'value' => $data['coursAVenir'],
-                    'icon' => 'clock',
-                    'tone' => 'sun',
-                    'hint' => $groupe !== '' ? 'Groupe ' . $groupe : 'Aucun groupe',
-                ],
                 [
                     'label' => 'Annonces publiées',
                     'value' => $counts['annonces_publiees'],
@@ -445,17 +432,7 @@ class AuthController
         }
 
         if ($role === 'responsable') {
-            $data['cours'] = $this->cours->upcoming(5);
-            $data['coursAVenir'] = $counts['cours_a_venir'];
-            $data['peutGererPlanning'] = (int) ($user['peut_gerer_planning'] ?? 0) === 1;
             $data['stats'] = [
-                [
-                    'label' => 'Cours à venir',
-                    'value' => $counts['cours_a_venir'],
-                    'icon' => 'clock',
-                    'tone' => 'sun',
-                    'hint' => 'Emploi du temps',
-                ],
                 [
                     'label' => 'Signalements en cours',
                     'value' => $counts['signalements_en_cours'],
@@ -482,7 +459,6 @@ class AuthController
 
         if ($role === 'admin') {
             $maintenant = date('d/m/Y H:i');
-            $data['cours'] = $this->cours->upcoming(5);
             $data['inscriptions'] = $this->dashboards->inscriptionsParMois(6);
             $data['roles'] = $this->dashboards->usersByRole();
             $data['signalements'] = $this->dashboards->signalementsParStatut();

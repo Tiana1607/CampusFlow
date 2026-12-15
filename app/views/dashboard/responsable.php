@@ -3,10 +3,8 @@ $nomComplet = trim((string) $user['prenom'] . ' ' . (string) $user['nom']);
 $flashes = is_array($flashes ?? null) ? $flashes : [];
 $csrf = (string) ($csrf ?? '');
 $stats = is_array($stats ?? null) ? $stats : [];
-$cours = is_array($cours ?? null) ? $cours : [];
 $annonces = is_array($annonces ?? null) ? $annonces : [];
 $evenements = is_array($evenements ?? null) ? $evenements : [];
-$peutGererPlanning = (bool) ($peutGererPlanning ?? false);
 $pageTitle = 'Espace responsable';
 $activeNav = 'dashboard';
 $breadcrumbs = [['label' => 'Tableau de bord', 'href' => null]];
@@ -21,15 +19,12 @@ ob_start();
     <div class="page-head__titles">
         <span class="hero__eyebrow"><?= icon('clipboard') ?> CampusFlow</span>
         <h1 class="hero__title">Bonjour <?= e($nomComplet) ?></h1>
-        <p class="hero__text">Pilotez vos annonces, événements et emplois du temps.</p>
+        <p class="hero__text">Pilotez vos annonces et événements.</p>
     </div>
 
     <div class="page-head__actions">
         <a class="btn btn--primary" href="<?= e(url('/gestion-annonces/nouvelle')) ?>">
             <?= icon('plus') ?> Nouvelle annonce
-        </a>
-        <a class="btn btn--ghost" href="<?= e(url('/emploi-du-temps')) ?>">
-            <?= icon('clock') ?> Emploi du temps
         </a>
     </div>
 </div>
@@ -53,50 +48,6 @@ ob_start();
 
 <div class="grid grid--main">
     <div class="stack">
-        <section class="card">
-            <div class="card__head">
-                <div>
-                    <p class="card__title">Prochains cours</p>
-                    <p class="card__sub">Les cours programmés sur la plateforme</p>
-                </div>
-                <a class="card__link" href="<?= e(url('/emploi-du-temps')) ?>">Gérer <?= icon('arrow-right') ?></a>
-            </div>
-            <div class="card__body">
-                <?php if ($cours === []): ?>
-                    <?php partial('empty_state', [
-                        'icon' => 'clock',
-                        'title' => 'Aucun cours à venir',
-                        'text' => 'Les cours planifiés apparaîtront ici.',
-                        'action' => $peutGererPlanning
-                            ? ['label' => 'Créer un cours', 'href' => url('/cours-creer'), 'icon' => 'plus']
-                            : null,
-                    ]); ?>
-                <?php else: ?>
-                    <div class="schedule">
-                        <?php foreach ($cours as $item): ?>
-                            <?php $timestamp = strtotime((string) $item['date']); ?>
-                            <div class="schedule__row">
-                                <span class="schedule__time"><?= e((string) $item['heure_debut']) ?></span>
-                                <span class="schedule__bar schedule__bar--cyan"></span>
-                                <div class="schedule__body">
-                                    <a class="schedule__title" href="<?= e(url('/cours?id=' . (int) $item['id'])) ?>">
-                                        <?= e((string) $item['intitule']) ?>
-                                    </a>
-                                    <p class="schedule__room">
-                                        <?= $timestamp !== false ? e(date_fr($timestamp)) : e((string) $item['date']) ?>
-                                        · <?= e((string) $item['groupe']) ?>
-                                        <?php if (!empty($item['salle_nom'])): ?>
-                                            · <?= e((string) $item['salle_nom']) ?>
-                                        <?php endif; ?>
-                                    </p>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endif; ?>
-            </div>
-        </section>
-
         <section class="card">
             <div class="card__head">
                 <div>
@@ -190,19 +141,8 @@ ob_start();
         <section class="card card--pad">
             <p class="card__title">Raccourcis</p>
             <div class="hero__actions">
-                <?php if ($peutGererPlanning): ?>
-                    <a class="btn btn--soft btn--sm" href="<?= e(url('/cours-creer')) ?>">
-                        <?= icon('plus') ?> Nouveau cours
-                    </a>
-                    <a class="btn btn--soft btn--sm" href="<?= e(url('/emploi-du-temps?corbeille=1')) ?>">
-                        <?= icon('trash') ?> Corbeille cours
-                    </a>
-                <?php endif; ?>
                 <a class="btn btn--soft btn--sm" href="<?= e(url('/gestion-annonces')) ?>">
                     <?= icon('megaphone') ?> Annonces
-                </a>
-                <a class="btn btn--soft btn--sm" href="<?= e(url('/salles')) ?>">
-                    <?= icon('building') ?> Salles
                 </a>
                 <a class="btn btn--soft btn--sm" href="<?= e(url('/notifications')) ?>">
                     <?= icon('bell') ?> Notifications

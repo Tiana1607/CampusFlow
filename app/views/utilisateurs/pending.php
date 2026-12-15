@@ -96,11 +96,6 @@ ob_start();
                             </div>
                         </div>
 
-                        <label class="check-field" for="planning-<?= $id ?>">
-                            <input type="checkbox" id="planning-<?= $id ?>" name="planning" value="1">
-                            <span>Peut gérer le planning et les salles (responsables)</span>
-                        </label>
-
                         <div class="profile-form__actions">
                             <button class="btn btn--primary" type="submit" data-loading="Validation...">
                                 <?= icon('check') ?> Approuver le compte

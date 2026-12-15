@@ -11,7 +11,7 @@ $activeNav = 'notifications';
 $breadcrumbs = [['label' => 'Notifications', 'href' => null]];
 
 $lienExiste = static function (string $lien): bool {
-    foreach (['/annonces', '/evenements', '/salles', '/salle', '/profil'] as $prefix) {
+    foreach (['/annonces', '/evenements', '/profil'] as $prefix) {
         if ($lien === $prefix || str_starts_with($lien, $prefix . '/') || str_starts_with($lien, $prefix . '?')) {
             return true;
         }
@@ -27,10 +27,6 @@ $iconPour = static function (string $lien): string {
 
     if (str_starts_with($lien, '/evenements')) {
         return 'calendar';
-    }
-
-    if (str_starts_with($lien, '/salle')) {
-        return 'building';
     }
 
     return 'bell';

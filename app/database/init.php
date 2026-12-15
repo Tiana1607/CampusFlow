@@ -11,7 +11,7 @@ $seedFile   = __DIR__ . '/seed.sql';
 $reset      = in_array('--reset', $argv, true);
 
 const DEFAULT_PASSWORD = 'password123';
-const CURRENT_SCHEMA_VERSION = '20261215_001_catalogue_commandes';
+const CURRENT_SCHEMA_VERSION = '20261215_002_sans_planning';
 
 if (count(array_slice($argv, 1)) > ($reset ? 1 : 0)) {
     fwrite(STDERR, "Usage : php app/database/init.php [--reset]\n");
@@ -59,20 +59,20 @@ try {
     $hash = password_hash(DEFAULT_PASSWORD, PASSWORD_DEFAULT);
     $stmt = $pdo->prepare(
         'INSERT INTO users
-            (nom, prenom, email, mot_de_passe_hash, role, groupe, actif, statut, peut_gerer_planning)
+            (nom, prenom, email, mot_de_passe_hash, role, groupe, actif, statut)
          VALUES
-            (:nom, :prenom, :email, :hash, :role, :groupe, :actif, :statut, :planning)'
+            (:nom, :prenom, :email, :hash, :role, :groupe, :actif, :statut)'
     );
 
     $users = [
-        ['Admin',       'Alice', 'admin@campusflow.test',       'admin',       null,    1, 'approuve',   0],
-        ['Responsable', 'Rado',  'responsable@campusflow.test', 'responsable', null,    1, 'approuve',   1],
-        ['Rakoto',      'Hery',  'etudiant1@campusflow.test',   'etudiant',    'L2-G1', 1, 'approuve',   0],
-        ['Rasoa',       'Miora', 'etudiant2@campusflow.test',   'etudiant',    'L2-G1', 1, 'approuve',   0],
-        ['Attente',     'Nina',  'enattente@campusflow.test',   'etudiant',    null,    0, 'en_attente', 0],
+        ['Admin',       'Alice', 'admin@campusflow.test',       'admin',       null,    1, 'approuve'],
+        ['Responsable', 'Rado',  'responsable@campusflow.test', 'responsable', null,    1, 'approuve'],
+        ['Rakoto',      'Hery',  'etudiant1@campusflow.test',   'etudiant',    'L2-G1', 1, 'approuve'],
+        ['Rasoa',       'Miora', 'etudiant2@campusflow.test',   'etudiant',    'L2-G1', 1, 'approuve'],
+        ['Attente',     'Nina',  'enattente@campusflow.test',   'etudiant',    null,    0, 'en_attente'],
     ];
 
-    foreach ($users as [$nom, $prenom, $email, $role, $groupe, $actif, $statut, $planning]) {
+    foreach ($users as [$nom, $prenom, $email, $role, $groupe, $actif, $statut]) {
         $stmt->execute([
             ':nom'      => $nom,
             ':prenom'   => $prenom,
@@ -82,7 +82,6 @@ try {
             ':groupe'   => $groupe,
             ':actif'    => $actif,
             ':statut'   => $statut,
-            ':planning' => $planning,
         ]);
     }
     echo "Utilisateurs de test créés.\n";

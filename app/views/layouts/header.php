@@ -32,14 +32,6 @@ if (($activeNav ?? '') === 'annonces' && $role === 'etudiant') {
   && empty($corbeille)
 ) {
   $searchTarget = ['action' => '/evenements', 'name' => 'recherche', 'label' => 'Rechercher un événement…'];
-} elseif (($activeNav ?? '') === 'salles' && isset($salles)) {
-  $searchTarget = ['action' => '/salles', 'name' => 'q', 'label' => 'Rechercher une salle…'];
-} elseif (
-  ($activeNav ?? '') === 'emploi-du-temps'
-  && ($mode ?? '') === 'gestion'
-  && empty($corbeille)
-) {
-  $searchTarget = ['action' => '/emploi-du-temps', 'name' => 'q', 'label' => 'Rechercher un cours…'];
 } elseif (($activeNav ?? '') === 'utilisateurs' && isset($users)) {
   $searchTarget = ['action' => '/utilisateurs', 'name' => 'q', 'label' => 'Rechercher un utilisateur…'];
 } elseif (($activeNav ?? '') === 'demandes-compte' && isset($demandes)) {

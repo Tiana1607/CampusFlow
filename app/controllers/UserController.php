@@ -131,7 +131,6 @@ class UserController
 
         $role = (string) ($this->app->request()->data->role ?? 'etudiant');
         $groupe = trim((string) ($this->app->request()->data->groupe ?? ''));
-        $planning = $role === 'responsable' && $this->app->request()->data->planning ? 1 : 0;
 
         if (!in_array($role, User::ROLES, true)) {
             Session::flash('error', 'Le rôle choisi est invalide.');
@@ -145,7 +144,7 @@ class UserController
             return;
         }
 
-        $this->users->approve($id, $role, $groupe !== '' ? $groupe : null, $planning);
+        $this->users->approve($id, $role, $groupe !== '' ? $groupe : null);
 
         $this->notifications->notify(
             $id,

@@ -26,9 +26,6 @@ class TableauDeBord
                 "SELECT COUNT(*) FROM evenements
                  WHERE deleted_at IS NULL AND statut = 'publie' AND date_debut >= datetime('now')"
             ),
-            'cours_a_venir' => $this->scalar(
-                "SELECT COUNT(*) FROM cours WHERE deleted_at IS NULL AND date >= date('now')"
-            ),
             'signalements_en_cours' => $this->scalar(
                 "SELECT COUNT(*) FROM signalements WHERE deleted_at IS NULL AND statut = 'en_cours'"
             ),

@@ -117,10 +117,6 @@ ob_start();
                 <p><span class="muted">Statut :</span> <?= e(statut_label($statut)) ?></p>
                 <p><span class="muted">Activation :</span> <?= $actif ? 'Actif' : 'Inactif' ?></p>
                 <p>
-                    <span class="muted">Gestion du planning :</span>
-                    <?= (int) $target['peut_gerer_planning'] === 1 ? 'Oui' : 'Non' ?>
-                </p>
-                <p>
                     <span class="muted">Langue :</span>
                     <?= $target['langue'] === 'en' ? 'English' : 'Français' ?>
                 </p>

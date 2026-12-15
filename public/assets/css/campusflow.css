@@ -1764,69 +1764,6 @@ body.sidebar-collapsed .nav-group {
   color: var(--body);
 }
 
-/* ---------- Emploi du temps ---------- */
-.schedule {
-  display: flex;
-  flex-direction: column;
-}
-
-.schedule__row {
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-3);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.schedule__row:first-child {
-  padding-top: var(--space-1);
-}
-
-.schedule__row:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-.schedule__time {
-  width: 52px;
-  flex: none;
-  font-size: var(--text-caption);
-  font-weight: 800;
-  color: var(--muted);
-  padding-top: var(--space-1);
-}
-
-.schedule__bar {
-  width: 4px;
-  flex: none;
-  border-radius: 999px;
-  background: var(--sun);
-}
-
-.schedule__bar--cyan {
-  background: var(--cyan);
-}
-
-.schedule__bar--amber {
-  background: var(--amber);
-}
-
-.schedule__body {
-  flex: 1;
-  min-width: 0;
-}
-
-.schedule__title {
-  font-size: var(--text-caption);
-  font-weight: 700;
-}
-
-.schedule__room {
-  margin-top: var(--space-1);
-  font-size: var(--text-caption);
-  color: var(--muted);
-}
-
 /* ---------- Graphique ---------- */
 .chart {
   display: flex;

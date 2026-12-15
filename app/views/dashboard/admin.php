@@ -3,7 +3,6 @@ $nomComplet = trim((string) $user['prenom'] . ' ' . (string) $user['nom']);
 $flashes = is_array($flashes ?? null) ? $flashes : [];
 $csrf = (string) ($csrf ?? '');
 $stats = is_array($stats ?? null) ? $stats : [];
-$cours = is_array($cours ?? null) ? $cours : [];
 $annonces = is_array($annonces ?? null) ? $annonces : [];
 $evenements = is_array($evenements ?? null) ? $evenements : [];
 $inscriptions = is_array($inscriptions ?? null) ? $inscriptions : [];
@@ -316,67 +315,26 @@ ob_start();
 
 <div class="section-space" aria-hidden="true"></div>
 
-<div class="grid grid--2">
-    <section class="card">
-        <div class="card__head">
-            <div>
-                <p class="card__title">Signalements</p>
-                <p class="card__sub">Répartition par statut</p>
-            </div>
+<section class="card">
+    <div class="card__head">
+        <div>
+            <p class="card__title">Signalements</p>
+            <p class="card__sub">Répartition par statut</p>
         </div>
-        <div class="card__body">
-            <div class="chart">
-                <?php foreach ($signalements as $statut => $total): ?>
-                    <?php $hauteur = (int) round(((int) $total) / $maxSignalements * 100); ?>
-                    <div class="chart__col">
-                        <div class="chart__bar chart__bar--cyan" style="height: <?= max(4, $hauteur) ?>%"
-                            title="<?= (int) $total ?> signalement(s)"></div>
-                        <span class="chart__label"><?= e($statutsSignalement[(string) $statut] ?? (string) $statut) ?></span>
-                    </div>
-                <?php endforeach; ?>
-            </div>
-        </div>
-    </section>
-
-    <section class="card">
-        <div class="card__head">
-            <div>
-                <p class="card__title">Prochains cours</p>
-                <p class="card__sub">Tous groupes confondus</p>
-            </div>
-            <a class="card__link" href="<?= e(url('/emploi-du-temps')) ?>">Tout voir <?= icon('arrow-right') ?></a>
-        </div>
-        <div class="card__body">
-            <?php if ($cours === []): ?>
-                <?php partial('empty_state', [
-                    'icon' => 'clock',
-                    'title' => 'Aucun cours à venir',
-                    'text' => 'Les cours planifiés apparaîtront ici.',
-                ]); ?>
-            <?php else: ?>
-                <div class="schedule">
-                    <?php foreach ($cours as $item): ?>
-                        <div class="schedule__row">
-                            <span class="schedule__time"><?= e((string) $item['heure_debut']) ?></span>
-                            <span class="schedule__bar schedule__bar--amber"></span>
-                            <div class="schedule__body">
-                                <a class="schedule__title" href="<?= e(url('/cours?id=' . (int) $item['id'])) ?>">
-                                    <?= e((string) $item['intitule']) ?>
-                                </a>
-                                <p class="schedule__room">
-                                    <?= e((string) $item['groupe']) ?>
-                                    <?php if (!empty($item['salle_nom'])): ?>
-                                        · <?= e((string) $item['salle_nom']) ?>
-                                    <?php endif; ?>
-                                </p>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
+    </div>
+    <div class="card__body">
+        <div class="chart">
+            <?php foreach ($signalements as $statut => $total): ?>
+                <?php $hauteur = (int) round(((int) $total) / $maxSignalements * 100); ?>
+                <div class="chart__col">
+                    <div class="chart__bar chart__bar--cyan" style="height: <?= max(4, $hauteur) ?>%"
+                        title="<?= (int) $total ?> signalement(s)"></div>
+                    <span class="chart__label"><?= e($statutsSignalement[(string) $statut] ?? (string) $statut) ?></span>
                 </div>
-            <?php endif; ?>
+            <?php endforeach; ?>
         </div>
-    </section>
-</div>
+    </div>
+</section>
 
 <div class="section-space" aria-hidden="true"></div>
 

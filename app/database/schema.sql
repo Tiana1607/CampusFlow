@@ -27,7 +27,6 @@ CREATE TABLE users (
     actif                INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
     statut               TEXT    NOT NULL DEFAULT 'en_attente'
                          CHECK (statut IN ('en_attente', 'approuve', 'refuse')),
-    peut_gerer_planning  INTEGER NOT NULL DEFAULT 0 CHECK (peut_gerer_planning IN (0, 1)),
     langue               TEXT    NOT NULL DEFAULT 'fr' CHECK (langue IN ('fr', 'en')),
     notifications_actives INTEGER NOT NULL DEFAULT 1 CHECK (notifications_actives IN (0, 1)),
     email_verified_at    TEXT,
@@ -123,22 +122,6 @@ CREATE TABLE annonces (
 );
 CREATE INDEX idx_annonces_statut  ON annonces(statut, deleted_at);
 CREATE INDEX idx_annonces_auteur  ON annonces(auteur_id);
-
-
-
-
-CREATE TABLE salles (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    nom        TEXT    NOT NULL,
-    batiment   TEXT    NOT NULL,
-    capacite   INTEGER NOT NULL CHECK (capacite > 0),
-    statut     TEXT    NOT NULL DEFAULT 'disponible'
-               CHECK (statut IN ('disponible', 'indisponible', 'maintenance')),
-    created_at TEXT    NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT,
-    deleted_at TEXT
-);
-CREATE INDEX idx_salles_batiment ON salles(batiment);
 
 
 
@@ -271,31 +254,10 @@ CREATE INDEX idx_inscriptions_evenement
 
 
 
-CREATE TABLE cours (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    intitule    TEXT    NOT NULL,
-    date        TEXT    NOT NULL,
-    heure_debut TEXT    NOT NULL,
-    heure_fin   TEXT    NOT NULL,
-    salle_id    INTEGER REFERENCES salles(id),
-    groupe      TEXT    NOT NULL,
-    infos       TEXT,
-    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
-    updated_at  TEXT,
-    deleted_at  TEXT,
-    CHECK (heure_fin > heure_debut)
-);
-CREATE INDEX idx_cours_groupe_date ON cours(groupe, date);
-CREATE INDEX idx_cours_salle       ON cours(salle_id);
-
-
-
-
 CREATE TABLE signalements (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     titre          TEXT    NOT NULL,
     description    TEXT    NOT NULL,
-    salle_id       INTEGER REFERENCES salles(id),
     localisation   TEXT,
     priorite       TEXT    NOT NULL DEFAULT 'normale'
                    CHECK (priorite IN ('basse', 'normale', 'haute', 'urgente')),

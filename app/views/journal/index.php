@@ -23,11 +23,9 @@ $activeNav = 'journal';
 $breadcrumbs = [['label' => 'Journal d’activité', 'href' => null]];
 $objetLabels = [
     'user' => 'Utilisateur',
-    'cours' => 'Cours',
     'annonce' => 'Annonce',
     'demande' => 'Demande',
     'parametres' => 'Paramètres',
-    'salle' => 'Salle',
     'evenement' => 'Événement',
 ];
 
@@ -162,8 +160,6 @@ ob_start();
                             <td data-label="Objet">
                                 <?php if ($objetType === 'user' && $objetId > 0): ?>
                                     <a href="<?= e(url('/utilisateur?id=' . $objetId)) ?>">Utilisateur #<?= $objetId ?></a>
-                                <?php elseif ($objetType === 'cours' && $objetId > 0): ?>
-                                    <a href="<?= e(url('/cours?id=' . $objetId)) ?>">Cours #<?= $objetId ?></a>
                                 <?php elseif ($objetType !== ''): ?>
                                     <?= e($objetLabels[$objetType] ?? ucfirst(str_replace('_', ' ', $objetType))) ?>
                                     <?php if ($objetId > 0): ?>

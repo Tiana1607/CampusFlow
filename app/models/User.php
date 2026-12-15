@@ -47,7 +47,7 @@ class User
     {
         $statement = $this->db->prepare(
             "SELECT id, nom, prenom, email, role, groupe, langue, notifications_actives,
-                    statut, peut_gerer_planning, email_verified_at
+                    statut, email_verified_at
              FROM users
              WHERE id = ?
                AND actif = 1
@@ -98,16 +98,16 @@ class User
         return (int) $this->db->lastInsertId();
     }
 
-    public function approve(int $id, string $role, ?string $groupe, int $planning): void
+    public function approve(int $id, string $role, ?string $groupe): void
     {
         $statement = $this->db->prepare(
             "UPDATE users
              SET role = ?, groupe = ?, actif = 1, statut = 'approuve',
-                 peut_gerer_planning = ?, updated_at = datetime('now')
+                 updated_at = datetime('now')
              WHERE id = ? AND statut = 'en_attente' AND deleted_at IS NULL"
         );
 
-        $statement->execute([$role, $groupe, $planning, $id]);
+        $statement->execute([$role, $groupe, $id]);
     }
 
     /**
@@ -278,7 +278,7 @@ class User
 
         $statement = $this->db->prepare(
             'SELECT id, nom, prenom, email, role, groupe, actif, statut,
-                    peut_gerer_planning, email_verified_at, created_at
+                    email_verified_at, created_at
              FROM users ' . $whereSql . '
              ORDER BY ' . $colonne . ' ' . $ordre . ', id ASC
              LIMIT ? OFFSET ?'
@@ -326,7 +326,7 @@ class User
     public function findForAdmin(int $id, bool $withDeleted = false): ?array
     {
         $sql = 'SELECT id, nom, prenom, email, role, groupe, actif, statut,
-                       peut_gerer_planning, langue, notifications_actives,
+                       langue, notifications_actives,
                        email_verified_at, created_at, updated_at, deleted_at
                 FROM users
                 WHERE id = ?';

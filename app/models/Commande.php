@@ -421,6 +421,10 @@ class Commande
                 $exists->execute([$eventId, $studentId]);
                 if ($exists->fetchColumn() !== false) {
                     $this->rollback();
+
+                    return ['ok' => false, 'reason' => 'already_registered'];
+                }
+
                 $count->execute([$eventId]);
                 $inscrits = (int) $count->fetchColumn();
                 if ($inscrits >= (int) $event['capacite']) {
@@ -469,7 +473,8 @@ class Commande
             $this->commit();
 
             return ['ok' => true, 'message' => 'Paiement confirmé.', 'user_id' => (int) $commande['etudiant_id']];
-        } catch (Throwable $exception) {
+        }
+        catch (Throwable $exception) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }

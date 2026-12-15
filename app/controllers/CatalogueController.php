@@ -99,14 +99,14 @@ class CatalogueController
             return;
         }
 
-        $result = $this->produits->create($values + ['acteur_id' => (int) $user['id']]);
+        $result = $this->produits->create($this->normalizeForModel($values), (int) $user['id']);
 
         if (!$result['ok']) {
-            $this->renderForm($user, null, $values, $result['errors']);
+            $this->renderForm($user, null, $values, $this->errorsFromResult($result));
             return;
         }
 
-        Session::flash('success', 'Le produit a été créé.');
+        Session::flash('success', $result['message'] ?? 'Le produit a été créé.');
         $this->app->redirect(BASE_URL . '/catalogue');
     }
 
@@ -149,14 +149,14 @@ class CatalogueController
             return;
         }
 
-        $result = $this->produits->update((int) $produit['id'], $values + ['acteur_id' => (int) $user['id']]);
+        $result = $this->produits->update((int) $produit['id'], $this->normalizeForModel($values), (int) $user['id']);
 
         if (!$result['ok']) {
-            $this->renderForm($user, $produit, $values, $result['errors']);
+            $this->renderForm($user, $produit, $values, $this->errorsFromResult($result));
             return;
         }
 
-        Session::flash('success', 'Le produit a été mis à jour.');
+        Session::flash('success', $result['message'] ?? 'Le produit a été mis à jour.');
         $this->app->redirect(BASE_URL . '/catalogue');
     }
 
@@ -269,6 +269,32 @@ class CatalogueController
             'prix' => trim((string) ($data->prix ?? '')),
             'statut' => trim((string) ($data->statut ?? 'actif')),
         ];
+    }
+
+    private function normalizeForModel(array $values): array
+    {
+        $type = (string) ($values['type'] ?? 'service');
+        $prix = $values['prix'] ?? '';
+        $evenementId = (int) ($values['evenement_id'] ?? 0);
+
+        return [
+            'nom' => (string) ($values['nom'] ?? ''),
+            'description' => (string) ($values['description'] ?? ''),
+            'categorie_id' => (int) ($values['categorie_id'] ?? 0),
+            'type' => $type,
+            'evenement_id' => $type === 'billet' ? ($evenementId > 0 ? $evenementId : null) : null,
+            'prix' => (is_numeric((string) $prix) && (string) (int) $prix === trim((string) $prix)) ? (int) $prix : $prix,
+            'statut' => (string) ($values['statut'] ?? 'actif'),
+        ];
+    }
+
+    private function errorsFromResult(array $result): array
+    {
+        if (!empty($result['errors']) && is_array($result['errors'])) {
+            return $result['errors'];
+        }
+
+        return ['global' => (string) ($result['message'] ?? 'Une erreur est survenue.')];
     }
 
     private function emptyValues(): array

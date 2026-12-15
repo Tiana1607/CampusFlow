@@ -184,6 +184,115 @@ class Produit
         return ['ok' => true, 'message' => 'Produit modifié.'];
     }
 
+    public function paginate(array $filters, int $perPage = 10, bool $onlyActive = false): array
+    {
+        $where = [];
+        $params = [];
+        $corbeille = !empty($filters['corbeille']);
+
+        $where[] = $corbeille ? 'p.deleted_at IS NOT NULL' : 'p.deleted_at IS NULL';
+
+        if ($onlyActive) {
+            $where[] = "p.statut = 'actif'";
+            $where[] = "c.statut = 'actif'";
+            $where[] = 'c.deleted_at IS NULL';
+            $where[] = "(p.type = 'service' OR (e.statut = 'publie' AND e.deleted_at IS NULL))";
+        }
+
+        $q = trim((string) ($filters['q'] ?? ''));
+        if ($q !== '') {
+            $where[] = '(p.nom LIKE ? OR p.description LIKE ? OR c.nom LIKE ? OR e.titre LIKE ?)';
+            $motif = '%' . $q . '%';
+            array_push($params, $motif, $motif, $motif, $motif);
+        }
+
+        $categorieId = (int) ($filters['categorie_id'] ?? 0);
+        if ($categorieId > 0) {
+            $where[] = 'p.categorie_id = ?';
+            $params[] = $categorieId;
+        }
+
+        $type = trim((string) ($filters['type'] ?? ''));
+        if (in_array($type, self::TYPES, true)) {
+            $where[] = 'p.type = ?';
+            $params[] = $type;
+        }
+
+        $statut = trim((string) ($filters['statut'] ?? ''));
+        if (!$onlyActive && in_array($statut, self::STATUTS, true)) {
+            $where[] = 'p.statut = ?';
+            $params[] = $statut;
+        }
+
+        $whereSql = 'WHERE ' . implode(' AND ', $where);
+        $fromSql = 'FROM produits p
+                INNER JOIN categories_services c ON c.id = p.categorie_id
+                LEFT JOIN evenements e ON e.id = p.evenement_id ';
+
+        $count = $this->db->prepare('SELECT COUNT(*) ' . $fromSql . $whereSql);
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
+
+        $perPage = max(1, $perPage);
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = min(max(1, (int) ($filters['page'] ?? 1)), $pages);
+        $offset = ($page - 1) * $perPage;
+
+        $tri = (string) ($filters['tri'] ?? 'recent');
+        $orderBy = 'p.created_at DESC, p.id DESC';
+        if ($tri === 'nom') {
+            $orderBy = 'p.nom COLLATE NOCASE ASC, p.id DESC';
+        } elseif ($tri === 'prix_asc') {
+            $orderBy = 'p.prix ASC, p.nom COLLATE NOCASE ASC';
+        } elseif ($tri === 'prix_desc') {
+            $orderBy = 'p.prix DESC, p.nom COLLATE NOCASE ASC';
+        }
+
+        $statement = $this->db->prepare(
+            'SELECT p.id, p.categorie_id, p.nom, p.description, p.type, p.evenement_id,
+                    p.prix, p.statut, p.created_at, p.updated_at, p.deleted_at,
+                    c.nom AS categorie_nom,
+                    e.titre AS evenement_titre, e.date_debut AS evenement_date_debut,
+                    e.date_fin AS evenement_date_fin, e.lieu AS evenement_lieu,
+                    e.capacite AS evenement_capacite, e.statut AS evenement_statut
+             ' . $fromSql . $whereSql . '
+             ORDER BY ' . $orderBy . '
+             LIMIT ? OFFSET ?'
+        );
+
+        $position = 1;
+        foreach ($params as $param) {
+            $statement->bindValue($position++, $param, is_int($param) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $statement->bindValue($position++, $perPage, PDO::PARAM_INT);
+        $statement->bindValue($position, $offset, PDO::PARAM_INT);
+        $statement->execute();
+
+        return [
+            'items' => $statement->fetchAll(PDO::FETCH_ASSOC),
+            'total' => $total,
+            'page' => $page,
+            'pages' => $pages,
+        ];
+    }
+
+    public function categoriesActives(): array
+    {
+        return $this->db->query(
+            "SELECT id, nom FROM categories_services WHERE deleted_at IS NULL AND statut = 'actif' ORDER BY nom COLLATE NOCASE, id"
+        )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function evenementsDisponibles(): array
+    {
+        return $this->db->query(
+            "SELECT id, titre, date_debut, date_fin, capacite, lieu
+             FROM evenements
+             WHERE deleted_at IS NULL
+             ORDER BY date_debut DESC, id DESC"
+        )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function findPurchasableById(int $id): ?array
     {
         $produit = $this->findById($id);

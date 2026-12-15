@@ -84,7 +84,7 @@ ob_start();
         'text' => $hasFilters ? 'Aucun article ne correspond à ces filtres.' : 'Le catalogue ne contient pas encore d’article.',
     ]); ?>
 <?php else: ?>
-    <div class="table-wrap">
+    <div class="table-wrap" role="region" aria-label="Catalogue" tabindex="0">
         <table class="table">
             <thead>
                 <tr>
@@ -93,26 +93,26 @@ ob_start();
                     <th>Catégorie</th>
                     <th>Prix</th>
                     <th>Statut</th>
-                    <th>Actions</th>
+                    <th class="table__actions">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 <?php foreach ($produits as $produit): ?>
                     <tr>
-                        <td>
-                            <strong><?= e((string) $produit['nom']) ?></strong>
+                        <td data-label="Article">
+                            <span class="table__title"><?= e((string) $produit['nom']) ?></span>
                             <?php if (($produit['type'] ?? '') === 'billet' && !empty($produit['evenement_titre'])): ?>
                                 <div class="muted"><?= icon('calendar') ?> <?= e((string) $produit['evenement_titre']) ?></div>
                             <?php endif; ?>
                         </td>
-                        <td>
+                        <td data-label="Type">
                             <span class="badge <?= $produit['type'] === 'billet' ? 'badge--info' : 'badge--neutral' ?>">
                                 <?= $produit['type'] === 'billet' ? 'Billet' : 'Service' ?>
                             </span>
                         </td>
-                        <td><?= e((string) ($produit['categorie_nom'] ?? '')) ?></td>
-                        <td><?= number_format((int) $produit['prix'], 0, ',', ' ') ?> MGA</td>
-                        <td>
+                        <td data-label="Catégorie"><?= e((string) ($produit['categorie_nom'] ?? '')) ?></td>
+                        <td data-label="Prix"><?= number_format((int) $produit['prix'], 0, ',', ' ') ?> MGA</td>
+                        <td data-label="Statut">
                             <?php if (!empty($produit['deleted_at'])): ?>
                                 <span class="badge badge--danger">Supprimé</span>
                             <?php else: ?>
@@ -121,30 +121,36 @@ ob_start();
                                 </span>
                             <?php endif; ?>
                         </td>
-                        <td>
-                            <div class="table__actions">
-                                <a class="btn btn--ghost btn--sm" href="<?= e(url('/catalogue-produit?id=' . (int) $produit['id'])) ?>">Voir</a>
-                                <?php if ($canManage && empty($produit['deleted_at'])): ?>
-                                    <a class="btn btn--secondary btn--sm" href="<?= e(url('/catalogue-modifier?id=' . (int) $produit['id'])) ?>">Modifier</a>
-                                    <form method="post" action="<?= e(url('/catalogue-statut')) ?>">
-                                        <input type="hidden" name="_token" value="<?= e($csrf) ?>">
-                                        <input type="hidden" name="id" value="<?= (int) $produit['id'] ?>">
-                                        <input type="hidden" name="statut" value="<?= $produit['statut'] === 'actif' ? 'inactif' : 'actif' ?>">
-                                        <button class="btn btn--ghost btn--sm" type="submit"><?= $produit['statut'] === 'actif' ? 'Désactiver' : 'Activer' ?></button>
-                                    </form>
-                                    <form method="post" action="<?= e(url('/catalogue-supprimer')) ?>">
-                                        <input type="hidden" name="_token" value="<?= e($csrf) ?>">
-                                        <input type="hidden" name="id" value="<?= (int) $produit['id'] ?>">
-                                        <button class="btn btn--danger btn--sm" type="submit" data-confirm="Supprimer « <?= e((string) $produit['nom']) ?> » ?">Supprimer</button>
-                                    </form>
-                                <?php elseif ($canManage && !empty($produit['deleted_at'])): ?>
-                                    <form method="post" action="<?= e(url('/catalogue-restaurer')) ?>">
-                                        <input type="hidden" name="_token" value="<?= e($csrf) ?>">
-                                        <input type="hidden" name="id" value="<?= (int) $produit['id'] ?>">
-                                        <button class="btn btn--secondary btn--sm" type="submit">Restaurer</button>
-                                    </form>
-                                <?php endif; ?>
-                            </div>
+                        <td class="table__actions" data-label="Actions">
+                            <a class="btn btn--ghost btn--sm btn--icon" href="<?= e(url('/catalogue-produit?id=' . (int) $produit['id'])) ?>" aria-label="Voir <?= e((string) $produit['nom']) ?>">
+                                <?= icon('eye') ?>
+                            </a>
+                            <?php if ($canManage && empty($produit['deleted_at'])): ?>
+                                <a class="btn btn--ghost btn--sm btn--icon" href="<?= e(url('/catalogue-modifier?id=' . (int) $produit['id'])) ?>" aria-label="Modifier <?= e((string) $produit['nom']) ?>">
+                                    <?= icon('edit') ?>
+                                </a>
+                                <form method="post" action="<?= e(url('/catalogue-statut')) ?>">
+                                    <input type="hidden" name="_token" value="<?= e($csrf) ?>">
+                                    <input type="hidden" name="id" value="<?= (int) $produit['id'] ?>">
+                                    <input type="hidden" name="statut" value="<?= $produit['statut'] === 'actif' ? 'inactif' : 'actif' ?>">
+                                    <button class="btn btn--ghost btn--sm btn--icon" type="submit" aria-label="<?= $produit['statut'] === 'actif' ? 'Désactiver' : 'Activer' ?> <?= e((string) $produit['nom']) ?>" title="<?= $produit['statut'] === 'actif' ? 'Désactiver' : 'Activer' ?>">
+                                        <?= icon($produit['statut'] === 'actif' ? 'x' : 'check') ?>
+                                    </button>
+                                </form>
+                                <form method="post" action="<?= e(url('/catalogue-supprimer')) ?>" data-confirm="Supprimer « <?= e((string) $produit['nom']) ?> » ?">
+                                    <input type="hidden" name="_token" value="<?= e($csrf) ?>">
+                                    <input type="hidden" name="id" value="<?= (int) $produit['id'] ?>">
+                                    <button class="btn btn--danger-outline btn--sm btn--icon" type="submit" aria-label="Supprimer <?= e((string) $produit['nom']) ?>">
+                                        <?= icon('trash') ?>
+                                    </button>
+                                </form>
+                            <?php elseif ($canManage && !empty($produit['deleted_at'])): ?>
+                                <form method="post" action="<?= e(url('/catalogue-restaurer')) ?>">
+                                    <input type="hidden" name="_token" value="<?= e($csrf) ?>">
+                                    <input type="hidden" name="id" value="<?= (int) $produit['id'] ?>">
+                                    <button class="btn btn--secondary btn--sm" type="submit">Restaurer</button>
+                                </form>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>

@@ -2,8 +2,13 @@
 namespace app\controllers;
 
 use app\models\DemandeCompte;
+use app\models\EmailBloque;
+use app\models\Journal;
 use app\models\Notification;
+use app\models\Token;
 use app\models\User;
+use app\utils\Mailer;
+use app\utils\MailTemplates;
 use app\utils\Session;
 use flight\Engine;
 
@@ -17,6 +22,12 @@ class ProfileController
 
     private Notification $notifications;
 
+    private Token $tokens;
+
+    private EmailBloque $emailsBloques;
+
+    private Journal $journal;
+
     public function __construct(Engine $app)
     {
         $this->app = $app;
@@ -26,6 +37,9 @@ class ProfileController
         $this->users = new User($db);
         $this->demandes = new DemandeCompte($db);
         $this->notifications = new Notification($db);
+        $this->tokens = new Token($db);
+        $this->emailsBloques = new EmailBloque($db);
+        $this->journal = new Journal($db);
     }
 
     public function show(): void
@@ -129,17 +143,42 @@ class ProfileController
             return;
         }
 
-        $this->demandes->createEmail((int) $user['id'], (string) $user['email'], $email);
-
-        $this->notifications->notifyAdmins(
-            'Demande de changement d’e-mail : ' . $user['prenom'] . ' ' . $user['nom']
-            . ' (' . $user['email'] . ' → ' . $email . ').',
-            BASE_URL . '/demandes-compte'
+        $token = $this->tokens->create(
+            (int) $user['id'],
+            'changement_email',
+            $email,
+            $this->emailTokenTtl()
         );
+
+        $mail = MailTemplates::emailChange(
+            (string) $user['prenom'],
+            $email,
+            absolute_url('/verifier-email?token=' . urlencode($token))
+        );
+
+        $sent = Mailer::send($email, $mail['subject'], $mail['html'], $mail['text']);
+
+        $this->journal->log(
+            (int) $user['id'],
+            'demande_changement_email',
+            'user',
+            (int) $user['id'],
+            'Demande de changement d’adresse : ' . $user['email'] . ' → ' . $email
+        );
+
+        if (!$sent) {
+            Session::flash(
+                'error',
+                'Le lien de confirmation n’a pas pu être envoyé. Vérifiez l’adresse et réessayez.'
+            );
+            $this->app->redirect(BASE_URL . '/profil');
+            return;
+        }
 
         Session::flash(
             'success',
-            'Votre demande de changement d’e-mail a été transmise. Un administrateur doit la valider.'
+            'Un lien de confirmation a été envoyé à ' . $email
+            . '. Votre adresse actuelle reste active tant que vous n’avez pas confirmé.'
         );
         $this->app->redirect(BASE_URL . '/profil');
     }
@@ -251,12 +290,25 @@ class ProfileController
             return 'Cette adresse est déjà votre adresse actuelle.';
         }
 
+        if ($this->emailsBloques->isBlocked($email)) {
+            return 'Cette adresse e-mail ne peut pas être utilisée.';
+        }
+
         if ($this->users->emailExistsForOther($email, (int) $user['id'])) {
             return 'Cette adresse e-mail est déjà utilisée.';
         }
 
-        if ($this->demandes->hasPending((int) $user['id'], 'email')) {
-            return 'Une demande de changement d’e-mail est déjà en attente.';
+        $cooldown = defined('EMAIL_RESEND_COOLDOWN_SECONDS')
+            ? max(0, (int) EMAIL_RESEND_COOLDOWN_SECONDS)
+            : 60;
+        $last = $this->tokens->lastCreatedAt((int) $user['id'], 'changement_email');
+
+        if ($cooldown > 0 && $last !== null) {
+            $timestamp = strtotime($last . ' UTC');
+
+            if ($timestamp !== false && time() - $timestamp < $cooldown) {
+                return 'Un lien de confirmation a déjà été envoyé récemment. Patientez une minute avant de réessayer.';
+            }
         }
 
         return null;
@@ -287,6 +339,13 @@ class ProfileController
         }
 
         return null;
+    }
+
+    private function emailTokenTtl(): int
+    {
+        return defined('EMAIL_TOKEN_TTL_MINUTES')
+            ? max(5, (int) EMAIL_TOKEN_TTL_MINUTES)
+            : 1440;
     }
 
     private function renderPage(array $user, array $overrides = []): void

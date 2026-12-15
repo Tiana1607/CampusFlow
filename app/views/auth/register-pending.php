@@ -2,33 +2,47 @@
 
 $email = (string) ($email ?? '');
 $flashes = is_array($flashes ?? null) ? $flashes : [];
-$pageTitle = 'Compte en attente';
+$csrf = (string) ($csrf ?? '');
+$pageTitle = 'Vérifiez votre e-mail';
 $showLoginButton = false;
 
 ob_start();
 ?>
 <section class="state-card" aria-labelledby="pending-title">
-  <span class="state-icon" aria-hidden="true"><?= icon('clock') ?></span>
-  <h1 class="state-title" id="pending-title">Compte en attente de validation</h1>
+  <span class="state-icon" aria-hidden="true"><?= icon('message') ?></span>
+  <h1 class="state-title" id="pending-title">Vérifiez votre adresse e-mail</h1>
 
   <?php partial('flash', ['messages' => $flashes]); ?>
 
   <p class="state-text">
     <?php if ($email !== ''): ?>
-      Votre demande d’inscription pour <strong><?= e($email) ?></strong> a bien été enregistrée.
+      Un e-mail de confirmation a été envoyé à <strong><?= e($email) ?></strong>.
     <?php else: ?>
-      Votre demande d’inscription a bien été enregistrée.
+      Un e-mail de confirmation vous a été envoyé.
     <?php endif; ?>
   </p>
 
   <p class="state-text">
-    Un administrateur doit maintenant valider votre compte et lui attribuer un rôle.
-    Vous pourrez vous connecter dès que votre compte aura été approuvé.
+    Ouvrez le lien contenu dans cet e-mail pour activer votre compte.
+    Vous serez alors connecté automatiquement à votre espace.
   </p>
 
+  <p class="state-text muted">
+    Le lien est valable 24 heures. Pensez à vérifier vos spams.
+  </p>
+
+  <form class="auth-form" method="post" action="<?= e(url('/renvoyer-verification')) ?>" data-once>
+    <input type="hidden" name="_token" value="<?= e($csrf) ?>">
+    <input type="hidden" name="email" value="<?= e($email) ?>">
+
+    <button class="btn btn--secondary btn--block" type="submit" data-loading="Envoi...">
+      <?= icon('message') ?> Renvoyer l’e-mail de confirmation
+    </button>
+  </form>
+
   <div class="state-actions">
-    <a class="btn btn--primary" href="<?= e(url('/connexion')) ?>">Aller à la connexion</a>
-    <a class="btn btn--secondary" href="<?= e(url('/')) ?>">Retour à l’accueil</a>
+    <a class="btn btn--ghost" href="<?= e(url('/connexion')) ?>">Aller à la connexion</a>
+    <a class="btn btn--ghost" href="<?= e(url('/')) ?>">Retour à l’accueil</a>
   </div>
 </section>
 <?php

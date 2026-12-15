@@ -56,6 +56,11 @@ ob_start();
 
   <div class="auth-card__foot">
     <p><a href="<?= e(url('/mot-de-passe-oublie')) ?>">Mot de passe oublié ?</a></p>
+    <p>
+      <a href="<?= e(url('/renvoyer-verification') . ($email !== '' ? '?email=' . urlencode($email) : '')) ?>">
+        E-mail de confirmation non reçu ?
+      </a>
+    </p>
     <p>Pas encore de compte ? <a href="<?= e(url('/inscription')) ?>">Créer un compte</a></p>
   </div>
 </section>

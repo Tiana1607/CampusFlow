@@ -6,6 +6,8 @@ use app\controllers\CatalogueController;
 use app\controllers\CommandeController;
 use app\controllers\CatalogueAdminController;
 use app\controllers\DemandeCompteController;
+use app\controllers\EmailBloqueController;
+use app\controllers\EmailVerificationController;
 use app\controllers\EmploiDuTempsController;
 use app\controllers\EvenementController;
 use app\controllers\NotificationController;
@@ -34,6 +36,9 @@ $router->group('', function (Router $router) {
 	$router->post('/mot-de-passe-oublie', [PasswordRequestController::class, 'submit']);
 	$router->get('/reinitialisation', [PasswordRequestController::class, 'showReset']);
 	$router->post('/reinitialisation', [PasswordRequestController::class, 'reset']);
+	$router->get('/verifier-email', [EmailVerificationController::class, 'verify']);
+	$router->get('/renvoyer-verification', [EmailVerificationController::class, 'showResend']);
+	$router->post('/renvoyer-verification', [EmailVerificationController::class, 'resend']);
 	$router->get('/espace-etudiant', [AuthController::class, 'dashboardEtudiant']);
 	$router->get('/annonces', [AnnonceController::class, 'index']);
 	$router->get('/gestion-annonces', [AnnonceController::class, 'manage']);
@@ -114,6 +119,7 @@ $router->group('', function (Router $router) {
 	$router->get('/utilisateurs', [UserController::class, 'index']);
 	$router->get('/utilisateur', [UserController::class, 'show']);
 	$router->get('/utilisateurs-en-attente', [UserController::class, 'pending']);
+	$router->post('/utilisateur-role', [UserController::class, 'updateRole']);
 	$router->post('/utilisateur-approuver', [UserController::class, 'approve']);
 	$router->post('/utilisateur-refuser', [UserController::class, 'reject']);
 	$router->post('/utilisateur-statut', [UserController::class, 'toggle']);
@@ -123,6 +129,9 @@ $router->group('', function (Router $router) {
 	$router->get('/demandes-compte', [DemandeCompteController::class, 'index']);
 	$router->post('/demande-compte-accepter', [DemandeCompteController::class, 'accept']);
 	$router->post('/demande-compte-refuser', [DemandeCompteController::class, 'refuse']);
+	$router->get('/emails-bloques', [EmailBloqueController::class, 'index']);
+	$router->post('/email-bloquer', [EmailBloqueController::class, 'block']);
+	$router->post('/email-debloquer', [EmailBloqueController::class, 'unblock']);
 	$router->get('/journal', [JournalController::class, 'index']);
 	$router->get('/parametres', [ParametresController::class, 'index']);
 	$router->post('/parametres', [ParametresController::class, 'update']);

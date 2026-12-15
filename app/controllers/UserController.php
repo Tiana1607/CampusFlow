@@ -74,6 +74,7 @@ class UserController
         $this->render('utilisateurs/show', [
             'user' => $admin,
             'target' => $target,
+            'roles' => User::ROLES,
             'journal' => $this->journal->forObject('user', (int) $target['id'], 10),
             'demandes' => $this->demandes->pendingForUser((int) $target['id'], 10),
             'self' => (int) $admin['id'] === (int) $target['id'],
@@ -115,6 +116,15 @@ class UserController
 
         if ($target === null || $target['statut'] !== 'en_attente') {
             Session::flash('error', 'Ce compte n’est plus en attente de validation.');
+            $this->app->redirect(BASE_URL . '/utilisateurs-en-attente');
+            return;
+        }
+
+        if (($target['email_verified_at'] ?? null) === null) {
+            Session::flash(
+                'error',
+                'Ce compte doit d’abord confirmer son adresse e-mail avant d’être approuvé.'
+            );
             $this->app->redirect(BASE_URL . '/utilisateurs-en-attente');
             return;
         }
@@ -211,6 +221,71 @@ class UserController
             'La demande de compte de ' . $target['prenom'] . ' ' . $target['nom'] . ' a été refusée.'
         );
         $this->app->redirect(BASE_URL . '/utilisateurs-en-attente');
+    }
+
+    public function updateRole(): void
+    {
+        $admin = $this->requireAdmin();
+
+        if ($admin === null) {
+            return;
+        }
+
+        if (!$this->csrfValid()) {
+            Session::remove('_csrf');
+            Session::flash('error', 'Votre session a expiré. Merci de réessayer.');
+            $this->app->redirect(BASE_URL . '/utilisateurs');
+            return;
+        }
+
+        $id = (int) ($this->app->request()->data->id ?? 0);
+        $role = (string) ($this->app->request()->data->role ?? '');
+        $target = $this->users->findForAdmin($id);
+
+        if ($target === null) {
+            $this->notFound();
+            return;
+        }
+
+        if ((int) $admin['id'] === $id) {
+            Session::flash('error', 'Vous ne pouvez pas modifier votre propre rôle.');
+            $this->app->redirect(BASE_URL . '/utilisateur?id=' . $id);
+            return;
+        }
+
+        if (!in_array($role, User::ROLES, true)) {
+            Session::flash('error', 'Le rôle choisi est invalide.');
+            $this->app->redirect(BASE_URL . '/utilisateur?id=' . $id);
+            return;
+        }
+
+        if (
+            $target['role'] === 'admin'
+            && $role !== 'admin'
+            && (int) $target['actif'] === 1
+            && $this->users->activeAdminsCount($id) === 0
+        ) {
+            Session::flash('error', 'Impossible de retirer le rôle du dernier administrateur actif.');
+            $this->app->redirect(BASE_URL . '/utilisateur?id=' . $id);
+            return;
+        }
+
+        $this->users->setRole($id, $role);
+
+        $this->journal->log(
+            (int) $admin['id'],
+            'changement_role',
+            'user',
+            $id,
+            'Rôle de ' . $target['email'] . ' : ' . role_label((string) $target['role'])
+            . ' → ' . role_label($role)
+        );
+
+        Session::flash(
+            'success',
+            'Le rôle de ' . $target['prenom'] . ' ' . $target['nom'] . ' a été mis à jour.'
+        );
+        $this->app->redirect(BASE_URL . '/utilisateur?id=' . $id);
     }
 
     public function toggle(): void

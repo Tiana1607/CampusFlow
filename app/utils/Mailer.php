@@ -3,52 +3,110 @@ namespace app\utils;
 
 use PHPMailer\PHPMailer\PHPMailer;
 
+/**
+ * Envoi SMTP unique pour toute l'application.
+ *
+ * Deux styles d'appel sont supportés pour rester compatible avec le code
+ * existant : Mailer::send(...) et (new Mailer($config))->send(...).
+ * Les constantes définies dans config.php sont prioritaires ; le tableau
+ * de configuration sert de repli.
+ */
 class Mailer
 {
-    private array $config;
+    /** @var array<string, mixed> */
+    private static array $fallbackConfig = [];
 
-    public function __construct(array $config)
+    /** @param array<string, mixed> $config */
+    public function __construct(array $config = [])
     {
-        $this->config = $config;
+        self::$fallbackConfig = $config;
     }
 
-    public function send(string $to, string $subject, string $html, string $text = ''): void
+    /**
+     * Envoie un e-mail HTML. Retourne false en cas d'échec (erreur journalisée).
+     */
+    public static function send(string $to, string $subject, string $html, string $text = ''): bool
     {
+        $host = self::setting('MAIL_HOST', 'host', '127.0.0.1');
+        $port = (int) self::setting('MAIL_PORT', 'port', 1025);
+        $username = self::setting('MAIL_USERNAME', 'username', '');
+        $password = self::setting('MAIL_PASSWORD', 'password', '');
+        $encryption = self::setting('MAIL_ENCRYPTION', 'encryption', '');
+        $from = self::setting('MAIL_FROM', 'from', 'no-reply@campusflow.test');
+        $fromName = self::setting('MAIL_FROM_NAME', 'from_name', 'CampusFlow');
+
         $mail = new PHPMailer(true);
 
-        $mail->isSMTP();
-        $mail->Host = (string) ($this->config['host'] ?? '127.0.0.1');
-        $mail->Port = (int) ($this->config['port'] ?? 1025);
+        try {
+            $mail->isSMTP();
+            $mail->Host = $host;
+            $mail->Port = $port;
+            $mail->SMTPAuth = $username !== '';
+            $mail->SMTPAutoTLS = false;
+            $mail->Timeout = 10;
 
-        $username = (string) ($this->config['username'] ?? '');
-        $password = (string) ($this->config['password'] ?? '');
+            if ($mail->SMTPAuth) {
+                $mail->Username = $username;
+                $mail->Password = $password;
+            }
 
-        $mail->SMTPAuth = $username !== '';
-        $mail->SMTPAutoTLS = false;
-        $mail->Timeout = 5;
+            if ($encryption !== '') {
+                $mail->SMTPSecure = $encryption; // 'tls' ou 'ssl'
+            }
 
-        if ($mail->SMTPAuth) {
-            $mail->Username = $username;
-            $mail->Password = $password;
+            $mail->CharSet = 'UTF-8';
+            $mail->setFrom($from, $fromName);
+            $mail->addAddress($to);
+            $mail->isHTML(true);
+            $mail->Subject = $subject;
+            $mail->Body = $html;
+            $mail->AltBody = $text !== '' ? $text : trim(strip_tags($html));
+
+            $mail->send();
+
+            return true;
+        } catch (\Throwable $e) {
+            $error = $e->getMessage();
+
+            if ($mail->ErrorInfo !== '') {
+                $error .= ' | ' . $mail->ErrorInfo;
+            }
+
+            self::log($to, $subject, $error);
+
+            return false;
+        }
+    }
+
+    private static function setting(string $constant, string $key, string $default): string
+    {
+        if (defined($constant)) {
+            return (string) constant($constant);
         }
 
-        $encryption = (string) ($this->config['encryption'] ?? '');
+        return (string) (self::$fallbackConfig[$key] ?? $default);
+    }
 
-        if ($encryption !== '') {
-            $mail->SMTPSecure = $encryption;
+    private static function log(string $to, string $subject, string $error): void
+    {
+        $directory = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'log';
+
+        if (!is_dir($directory)) {
+            @mkdir($directory, 0775, true);
         }
 
-        $mail->CharSet = 'UTF-8';
-        $mail->setFrom(
-            (string) ($this->config['from'] ?? 'no-reply@campusflow.test'),
-            (string) ($this->config['from_name'] ?? 'CampusFlow')
+        $line = sprintf(
+            "[%s] to=%s subject=%s error=%s\n",
+            gmdate('c'),
+            $to,
+            $subject,
+            $error
         );
-        $mail->addAddress($to);
-        $mail->isHTML(true);
-        $mail->Subject = $subject;
-        $mail->Body = $html;
-        $mail->AltBody = $text !== '' ? $text : trim(strip_tags($html));
 
-        $mail->send();
+        @file_put_contents(
+            $directory . DIRECTORY_SEPARATOR . 'mail.log',
+            $line,
+            FILE_APPEND | LOCK_EX
+        );
     }
 }

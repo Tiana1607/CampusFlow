@@ -72,4 +72,77 @@ class Produit
 
         return $produit;
     }
+
+    public function setStatut(int $id, string $statut, int $acteurId): array
+    {
+        if (!in_array($statut, self::STATUTS, true)) {
+            return ['ok' => false, 'message' => 'Statut invalide.'];
+        }
+
+        $produit = $this->findById($id);
+
+        if ($produit === null) {
+            return ['ok' => false, 'message' => 'Produit introuvable.'];
+        }
+
+        $statement = $this->db->prepare(
+            "UPDATE produits SET statut = ?, updated_at = datetime('now') WHERE id = ? AND deleted_at IS NULL"
+        );
+        $statement->execute([$statut, $id]);
+
+        $this->log($acteurId, $statut === 'actif' ? 'produit_activation' : 'produit_desactivation', $id, 'Statut produit: ' . $statut);
+
+        return ['ok' => true, 'message' => $statut === 'actif' ? 'Produit activé.' : 'Produit désactivé.'];
+    }
+
+    public function softDelete(int $id, int $acteurId): array
+    {
+        $produit = $this->findById($id);
+
+        if ($produit === null) {
+            return ['ok' => false, 'message' => 'Produit introuvable.'];
+        }
+
+        $count = $this->db->prepare('SELECT COUNT(*) FROM lignes_commande WHERE produit_id = ?');
+        $count->execute([$id]);
+        $references = (int) $count->fetchColumn();
+
+        if ($references > 0) {
+            return ['ok' => false, 'message' => 'Ce produit est déjà référencé par des commandes. Désactivez-le plutôt que de le supprimer.'];
+        }
+
+        $statement = $this->db->prepare(
+            "UPDATE produits SET deleted_at = datetime('now'), updated_at = datetime('now') WHERE id = ? AND deleted_at IS NULL"
+        );
+        $statement->execute([$id]);
+
+        $this->log($acteurId, 'produit_suppression', $id, 'Produit mis en corbeille.');
+
+        return ['ok' => true, 'message' => 'Produit supprimé.'];
+    }
+
+    public function restore(int $id, int $acteurId): array
+    {
+        $statement = $this->db->prepare(
+            "UPDATE produits SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ? AND deleted_at IS NOT NULL"
+        );
+        $statement->execute([$id]);
+
+        if ($statement->rowCount() < 1) {
+            return ['ok' => false, 'message' => 'Produit introuvable ou déjà actif.'];
+        }
+
+        $this->log($acteurId, 'produit_restauration', $id, 'Produit restauré.');
+
+        return ['ok' => true, 'message' => 'Produit restauré.'];
+    }
+
+    private function log(int $auteurId, string $action, int $produitId, ?string $details = null): void
+    {
+        $statement = $this->db->prepare(
+            'INSERT INTO journaux (user_id, action, objet_type, objet_id, details)
+             VALUES (?, ?, ?, ?, ?)'
+        );
+        $statement->execute([$auteurId, $action, 'produit', $produitId, $details]);
+    }
 }

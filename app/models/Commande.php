@@ -200,8 +200,9 @@ class Commande
                 ]);
             }
 
-            $this->log($userId, 'creation_commande', $commandeId, 'Commande créée, paiement en espèces au guichet à régler.');
-            $this->db->commit();
+            $this->log($etudiantId, 'commande_creation', $commandeId, 'Commande créée (' . count($preparedLines) . ' ligne(s)).');
+
+            $this->commit();
 
             return ['ok' => true, 'id' => $commandeId];
         } catch (Throwable $exception) {
@@ -218,6 +219,216 @@ class Commande
         $this->db->beginTransaction();
 
         try {
+            $commande = $this->findOwnedPendingForUpdate($commandeId, $etudiantId);
+
+            if ($commande === null) {
+                $this->rollback();
+
+                return ['ok' => false, 'errors' => ['global' => "La commande est introuvable ou ne peut plus être modifiée."]];
+            }
+
+            $preparedLines = [];
+
+            foreach ($normalized as $line) {
+                $product = $this->findPurchasableProductForUpdate((int) $line['produit_id']);
+
+                if ($product === null) {
+                    $this->rollback();
+
+                    return ['ok' => false, 'errors' => ['global' => "Un des articles sélectionnés n'est plus disponible."]];
+                }
+
+                $quantity = (int) $line['quantite'];
+
+                if (($product['type'] ?? '') === 'billet') {
+                    if ($quantity !== 1) {
+                        $this->rollback();
+
+                        return ['ok' => false, 'errors' => ['global' => "Un billet ne peut être commandé qu'en quantité 1."]];
+                    }
+
+                    $conflict = $this->ticketConflict($etudiantId, (int) $product['id'], (int) $product['evenement_id'], $commandeId);
+
+                    if ($conflict !== null) {
+                        $this->rollback();
+
+                        return ['ok' => false, 'errors' => ['global' => $conflict]];
+                    }
+                }
+
+                $preparedLines[] = [
+                    'produit_id' => (int) $product['id'],
+                    'quantite' => $quantity,
+                    'prix_unitaire' => (int) $product['prix'],
+                ];
+            }
+
+            $delete = $this->db->prepare('DELETE FROM lignes_commande WHERE commande_id = ?');
+            $delete->execute([$commandeId]);
+
+            $insert = $this->db->prepare(
+                'INSERT INTO lignes_commande (commande_id, produit_id, quantite, prix_unitaire)
+                 VALUES (?, ?, ?, ?)'
+            );
+
+            foreach ($preparedLines as $line) {
+                $insert->execute([$commandeId, $line['produit_id'], $line['quantite'], $line['prix_unitaire']]);
+            }
+
+            $update = $this->db->prepare(
+                "UPDATE commandes SET updated_at = datetime('now') WHERE id = ? AND etudiant_id = ?"
+            );
+            $update->execute([$commandeId, $etudiantId]);
+
+            $this->commit();
+
+            return ['ok' => true, 'errors' => []];
+        } catch (Throwable $exception) {
+            $this->rollback();
+
+            throw $exception;
+        }
+    }
+
+    public function cancelByStudent(int $commandeId, int $etudiantId): array
+    {
+        $this->begin();
+
+        try {
+            $commande = $this->findOwnedForUpdate($commandeId, $etudiantId);
+
+            if ($commande === null) {
+                $this->rollback();
+
+                return ['ok' => false, 'message' => "La commande est introuvable."];
+            }
+
+            if (($commande['statut_paiement'] ?? '') === 'paye') {
+                $this->rollback();
+
+                return ['ok' => false, 'message' => "Une commande déjà payée ne peut pas être annulée par l'étudiant."];
+            }
+
+            if (in_array(($commande['statut'] ?? ''), ['annulee', 'refusee', 'terminee'], true)) {
+                $this->rollback();
+
+                return ['ok' => false, 'message' => "Cette commande ne peut plus être annulée."];
+            }
+
+            $this->releaseTickets($commandeId);
+
+            $statement = $this->db->prepare(
+                "UPDATE commandes
+                 SET statut = 'annulee',
+                     statut_paiement = CASE WHEN statut_paiement = 'paye' THEN statut_paiement ELSE 'annule' END,
+                     updated_at = datetime('now')
+                 WHERE id = ? AND etudiant_id = ?"
+            );
+            $statement->execute([$commandeId, $etudiantId]);
+
+            $this->log($etudiantId, 'commande_annulee', $commandeId, 'Annulation par l\'étudiant.');
+            $this->logStatusChange($commandeId, $etudiantId, (string) $commande['statut'], 'annulee', 'Annulation par l\'étudiant.');
+
+            $this->commit();
+
+            return ['ok' => true, 'message' => 'Commande annulée.'];
+        } catch (Throwable $exception) {
+            $this->rollback();
+
+            throw $exception;
+        }
+    }
+
+    public function confirmPayment(int $commandeId, int $confirmePar): array
+    {
+        $this->begin();
+
+        try {
+            $confirmeur = $this->findActiveStaff($confirmePar);
+
+            if ($confirmeur === null) {
+                $this->rollback();
+
+                return ['ok' => false, 'message' => "Vous n'êtes pas autorisé à confirmer ce paiement."];
+            }
+
+            $commande = $this->findForUpdate($commandeId);
+
+            if ($commande === null) {
+                $this->rollback();
+
+                return ['ok' => false, 'message' => "La commande est introuvable."];
+            }
+
+            if (($commande['statut_paiement'] ?? '') === 'paye') {
+                $this->rollback();
+
+                return ['ok' => false, 'message' => "Le paiement de cette commande est déjà confirmé."];
+            }
+
+            if (in_array(($commande['statut'] ?? ''), ['annulee', 'refusee'], true)) {
+                $this->rollback();
+
+                return ['ok' => false, 'message' => "Une commande annulée ou refusée ne peut pas être confirmée."];
+            }
+
+            $lines = $this->linesForUpdate($commandeId);
+
+            if (empty($lines)) {
+                $this->rollback();
+
+                return ['ok' => false, 'message' => "La commande ne contient aucune ligne."];
+            }
+
+            foreach ($lines as $line) {
+                if (($line['produit_type'] ?? '') !== 'billet') {
+                    continue;
+                }
+
+                $eventId = (int) $line['evenement_id'];
+                $studentId = (int) $commande['etudiant_id'];
+
+                $event = $this->findEventForUpdate($eventId);
+
+                if ($event === null || ($event['statut'] ?? '') !== 'publie' || !empty($event['deleted_at'])) {
+                    $this->rollback();
+
+                    return ['ok' => false, 'message' => "L'événement lié au billet n'est plus disponible."];
+                }
+
+                $existing = $this->db->prepare(
+                    'SELECT id FROM inscriptions WHERE evenement_id = ? AND user_id = ? LIMIT 1'
+                );
+                $existing->execute([$eventId, $studentId]);
+
+                if ($existing->fetchColumn() !== false) {
+                    $this->rollback();
+
+                    return ['ok' => false, 'message' => "L'étudiant est déjà inscrit à cet événement."];
+                }
+
+                $count = $this->db->prepare('SELECT COUNT(*) FROM inscriptions WHERE evenement_id = ?');
+                $count->execute([$eventId]);
+                $inscrits = (int) $count->fetchColumn();
+                $capacite = (int) $event['capacite'];
+
+                if ($inscrits >= $capacite) {
+                    $this->rollback();
+
+                    return ['ok' => false, 'message' => "La capacité de l'événement est atteinte."];
+                }
+
+                $code = $this->generateTicketCode($commandeId, $studentId, $eventId);
+
+                $insert = $this->db->prepare(
+                    'INSERT INTO inscriptions (evenement_id, user_id, ligne_commande_id, code_billet)
+                     VALUES (?, ?, ?, ?)'
+                );
+                $insert->execute([$eventId, $studentId, (int) $line['id'], $code]);
+            }
+
+            $ancienStatut = (string) $commande['statut'];
+
             $update = $this->db->prepare(
                 "UPDATE commandes
                  SET statut_paiement = 'paye',
@@ -231,95 +442,14 @@ class Commande
             );
             $update->execute([$responsableId, $id]);
 
-            if ($update->rowCount() !== 1) {
-                $exists = $this->db->prepare(
-                    'SELECT statut_paiement FROM commandes WHERE id = ? AND deleted_at IS NULL'
-                );
-                $exists->execute([$id]);
-                $paymentStatus = $exists->fetchColumn();
-                $this->db->rollBack();
+            $this->log($confirmePar, 'commande_paiement_confirme', $commandeId, 'Paiement confirmé au guichet.');
+            $this->logStatusChange($commandeId, $confirmePar, $ancienStatut, $ancienStatut === 'en_attente' ? 'en_cours' : $ancienStatut, 'Confirmation du paiement.');
 
-                return [
-                    'ok' => false,
-                    'reason' => $paymentStatus === false ? 'not_found' : 'already_processed',
-                ];
-            }
+            $this->commit();
 
-            $order = $this->db->prepare('SELECT etudiant_id FROM commandes WHERE id = ?');
-            $order->execute([$id]);
-            $userId = (int) $order->fetchColumn();
+            $this->notifyStudent((int) $commande['etudiant_id'], 'Le paiement de votre commande #' . $commandeId . ' a été confirmé.', '/mes-commandes/' . $commandeId);
 
-            $lines = $this->db->prepare(
-                "SELECT lc.id AS ligne_id, lc.quantite, p.type, p.nom,
-                        e.id AS evenement_id, e.titre AS evenement_titre,
-                        e.capacite, e.statut AS evenement_statut, e.deleted_at AS evenement_deleted_at,
-                        e.date_fin >= datetime('now') AS evenement_a_venir
-                 FROM lignes_commande lc
-                 INNER JOIN produits p ON p.id = lc.produit_id
-                 LEFT JOIN evenements e ON e.id = p.evenement_id
-                 WHERE lc.commande_id = ?
-                 ORDER BY lc.id ASC"
-            );
-            $lines->execute([$id]);
-
-            $tickets = array_filter(
-                $lines->fetchAll(PDO::FETCH_ASSOC),
-                static fn(array $line): bool => $line['type'] === 'billet'
-            );
-
-            foreach ($tickets as $ticket) {
-                if ((int) $ticket['quantite'] !== 1
-                    || $ticket['evenement_id'] === null
-                    || $ticket['evenement_statut'] !== 'publie'
-                    || $ticket['evenement_deleted_at'] !== null
-                    || (int) $ticket['evenement_a_venir'] !== 1
-                ) {
-                    $this->db->rollBack();
-                    return ['ok' => false, 'reason' => 'event_unavailable'];
-                }
-
-                $registered = $this->db->prepare(
-                    'SELECT COUNT(*) FROM inscriptions WHERE evenement_id = ?'
-                );
-                $registered->execute([(int) $ticket['evenement_id']]);
-
-                if ((int) $registered->fetchColumn() >= (int) $ticket['capacite']) {
-                    $this->db->rollBack();
-                    return ['ok' => false, 'reason' => 'event_full'];
-                }
-
-                $alreadyRegistered = $this->db->prepare(
-                    'SELECT 1 FROM inscriptions WHERE evenement_id = ? AND user_id = ? LIMIT 1'
-                );
-                $alreadyRegistered->execute([(int) $ticket['evenement_id'], $userId]);
-
-                if ($alreadyRegistered->fetchColumn() !== false) {
-                    $this->db->rollBack();
-                    return ['ok' => false, 'reason' => 'already_registered'];
-                }
-
-                $code = 'CF-' . strtoupper(bin2hex(random_bytes(6)));
-                $insertRegistration = $this->db->prepare(
-                    'INSERT INTO inscriptions (evenement_id, user_id, ligne_commande_id, code_billet)
-                     VALUES (?, ?, ?, ?)'
-                );
-                $insertRegistration->execute([
-                    (int) $ticket['evenement_id'],
-                    $userId,
-                    (int) $ticket['ligne_id'],
-                    $code,
-                ]);
-            }
-
-            $this->log(
-                $responsableId,
-                'paiement_commande_confirme',
-                $id,
-                'Paiement en espèces confirmé par un responsable.'
-            );
-            $this->db->commit();
-
-            return ['ok' => true, 'user_id' => $userId];
+            return ['ok' => true, 'message' => 'Paiement confirmé.'];
         } catch (Throwable $exception) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
@@ -329,18 +459,401 @@ class Commande
         }
     }
 
-    private function paginate(
-        string $where,
-        array $params,
-        int $page,
-        int $perPage,
-        string $orderBy,
-        bool $includeCustomer = false
-    ): array {
-        $join = $includeCustomer ? 'INNER JOIN users u ON u.id = c.etudiant_id' : '';
-        $count = $this->db->prepare(
-            'SELECT COUNT(*) FROM commandes c ' . $join . ' ' . $where
+    public function prendreEnCharge(int $commandeId, int $acteurId, ?string $commentaire = null): array
+    {
+        return $this->transitionStatut($commandeId, $acteurId, 'en_cours', $commentaire);
+    }
+
+    public function terminer(int $commandeId, int $acteurId, ?string $commentaire = null): array
+    {
+        return $this->transitionStatut($commandeId, $acteurId, 'terminee', $commentaire);
+    }
+
+    public function refuser(int $commandeId, int $acteurId, ?string $commentaire = null): array
+    {
+        return $this->transitionStatut($commandeId, $acteurId, 'refusee', $commentaire);
+    }
+
+    public function annulerParStaff(int $commandeId, int $acteurId, ?string $commentaire = null): array
+    {
+        return $this->transitionStatut($commandeId, $acteurId, 'annulee', $commentaire);
+    }
+
+    public function transitionStatut(int $commandeId, int $acteurId, string $nouveauStatut, ?string $commentaire = null): array
+    {
+        if (!in_array($nouveauStatut, self::STATUTS, true)) {
+            return ['ok' => false, 'message' => 'Statut de commande invalide.'];
+        }
+
+        $this->begin();
+
+        try {
+            $staff = $this->findActiveStaff($acteurId);
+
+            if ($staff === null) {
+                $this->rollback();
+
+                return ['ok' => false, 'message' => "Vous n'êtes pas autorisé à modifier cette commande."];
+            }
+
+            $commande = $this->findForUpdate($commandeId);
+
+            if ($commande === null) {
+                $this->rollback();
+
+                return ['ok' => false, 'message' => 'La commande est introuvable.'];
+            }
+
+            $ancienStatut = (string) $commande['statut'];
+
+            if ($ancienStatut === $nouveauStatut) {
+                $this->rollback();
+
+                return ['ok' => false, 'message' => 'La commande a déjà ce statut.'];
+            }
+
+            $erreurTransition = $this->validateTransition($ancienStatut, $nouveauStatut, (string) $commande['statut_paiement']);
+
+            if ($erreurTransition !== null) {
+                $this->rollback();
+
+                return ['ok' => false, 'message' => $erreurTransition];
+            }
+
+            $statutPaiement = (string) $commande['statut_paiement'];
+
+            if ($nouveauStatut === 'annulee') {
+                $this->releaseTickets($commandeId);
+
+                if ($statutPaiement !== 'paye') {
+                    $statutPaiement = 'annule';
+                }
+            }
+
+            if ($nouveauStatut === 'refusee' && $statutPaiement !== 'paye') {
+                $statutPaiement = 'annule';
+            }
+
+            $statement = $this->db->prepare(
+                "UPDATE commandes
+                 SET statut = ?, statut_paiement = ?, updated_at = datetime('now')
+                 WHERE id = ?"
+            );
+            $statement->execute([$nouveauStatut, $statutPaiement, $commandeId]);
+
+            $details = $this->buildStatusDetails($ancienStatut, $nouveauStatut, $commentaire);
+
+            $this->logStatusChange($commandeId, $acteurId, $ancienStatut, $nouveauStatut, $commentaire);
+            $this->log($acteurId, $this->actionForStatus($nouveauStatut), $commandeId, $details);
+
+            $this->commit();
+
+            $message = $this->notificationForStatus($commandeId, $nouveauStatut, $statutPaiement);
+            $this->notifyStudent((int) $commande['etudiant_id'], $message, '/mes-commandes/' . $commandeId);
+
+            return ['ok' => true, 'message' => $this->messageForStatus($nouveauStatut, (string) $commande['statut_paiement'])];
+        } catch (Throwable $exception) {
+            $this->rollback();
+
+            throw $exception;
+        }
+    }
+
+    public function softDelete(int $commandeId, int $acteurId): array
+    {
+        $this->begin();
+
+        try {
+            $staff = $this->findActiveStaff($acteurId);
+
+            if ($staff === null) {
+                $this->rollback();
+
+                return ['ok' => false, 'message' => "Vous n'êtes pas autorisé à supprimer cette commande."];
+            }
+
+            $commande = $this->findForUpdate($commandeId);
+
+            if ($commande === null) {
+                $this->rollback();
+
+                return ['ok' => false, 'message' => 'La commande est introuvable.'];
+            }
+
+            $statement = $this->db->prepare(
+                "UPDATE commandes
+                 SET deleted_at = datetime('now'), updated_at = datetime('now')
+                 WHERE id = ? AND deleted_at IS NULL"
+            );
+            $statement->execute([$commandeId]);
+
+            $this->log($acteurId, 'commande_suppression', $commandeId, 'Commande mise en corbeille.');
+
+            $this->commit();
+
+            return ['ok' => true, 'message' => 'Commande supprimée.'];
+        } catch (Throwable $exception) {
+            $this->rollback();
+
+            throw $exception;
+        }
+    }
+
+    public function restore(int $commandeId, int $acteurId): array
+    {
+        $this->begin();
+
+        try {
+            $staff = $this->findActiveStaff($acteurId);
+
+            if ($staff === null) {
+                $this->rollback();
+
+                return ['ok' => false, 'message' => "Vous n'êtes pas autorisé à restaurer cette commande."];
+            }
+
+            $statement = $this->db->prepare(
+                "UPDATE commandes
+                 SET deleted_at = NULL, updated_at = datetime('now')
+                 WHERE id = ? AND deleted_at IS NOT NULL"
+            );
+            $statement->execute([$commandeId]);
+
+            if ($statement->rowCount() < 1) {
+                $this->rollback();
+
+                return ['ok' => false, 'message' => 'La commande est introuvable ou déjà active.'];
+            }
+
+            $this->log($acteurId, 'commande_restauration', $commandeId, 'Commande restaurée.');
+
+            $this->commit();
+
+            return ['ok' => true, 'message' => 'Commande restaurée.'];
+        } catch (Throwable $exception) {
+            $this->rollback();
+
+            throw $exception;
+        }
+    }
+
+    public static function allowedTransitions(string $statut, string $statutPaiement): array
+    {
+        if ($statut === 'en_attente') {
+            $transitions = ['en_cours', 'refusee', 'annulee'];
+
+            return $transitions;
+        }
+
+        if ($statut === 'en_cours') {
+            return ['terminee', 'refusee', 'annulee'];
+        }
+
+        return [];
+    }
+
+    private function validateTransition(string $ancienStatut, string $nouveauStatut, string $statutPaiement): ?string
+    {
+        $allowed = self::allowedTransitions($ancienStatut, $statutPaiement);
+
+        if (!in_array($nouveauStatut, $allowed, true)) {
+            return "Transition de statut invalide.";
+        }
+
+        if ($nouveauStatut === 'terminee' && $statutPaiement !== 'paye') {
+            return "Une commande ne peut être terminée que si le paiement est confirmé.";
+        }
+
+        if ($nouveauStatut === 'refusee' && $statutPaiement === 'paye') {
+            return "Une commande déjà payée ne peut pas être refusée. Annulez-la et traitez le remboursement manuellement.";
+        }
+
+        return null;
+    }
+
+    private function buildStatusDetails(string $ancienStatut, string $nouveauStatut, ?string $commentaire): string
+    {
+        $details = $ancienStatut . ' -> ' . $nouveauStatut;
+        $commentaire = trim((string) $commentaire);
+
+        if ($commentaire !== '') {
+            $details .= ' | ' . $commentaire;
+        }
+
+        return $details;
+    }
+
+    private function actionForStatus(string $statut): string
+    {
+        $actions = [
+            'en_cours' => 'commande_prise_en_charge',
+            'terminee' => 'commande_terminee',
+            'refusee' => 'commande_refusee',
+            'annulee' => 'commande_annulee',
+        ];
+
+        return $actions[$statut] ?? 'commande_changement_statut';
+    }
+
+    private function notificationForStatus(int $commandeId, string $statut, string $statutPaiement): string
+    {
+        if ($statut === 'en_cours') {
+            return 'Votre commande #' . $commandeId . ' est en cours de traitement.';
+        }
+
+        if ($statut === 'terminee') {
+            return 'Votre commande #' . $commandeId . ' est terminée.';
+        }
+
+        if ($statut === 'refusee') {
+            return 'Votre commande #' . $commandeId . ' a été refusée.';
+        }
+
+        if ($statut === 'annulee' && $statutPaiement === 'paye') {
+            return 'Votre commande #' . $commandeId . ' a été annulée. Le remboursement éventuel est traité manuellement au guichet.';
+        }
+
+        return 'Votre commande #' . $commandeId . ' a été annulée.';
+    }
+
+    private function messageForStatus(string $nouveauStatut, string $ancienStatutPaiement): string
+    {
+        if ($nouveauStatut === 'en_cours') {
+            return 'Commande prise en charge.';
+        }
+
+        if ($nouveauStatut === 'terminee') {
+            return 'Commande terminée.';
+        }
+
+        if ($nouveauStatut === 'refusee') {
+            return 'Commande refusée.';
+        }
+
+        if ($nouveauStatut === 'annulee' && $ancienStatutPaiement === 'paye') {
+            return 'Commande annulée. Le paiement était déjà confirmé : tout remboursement doit être traité manuellement.';
+        }
+
+        return 'Commande annulée.';
+    }
+
+    private function logStatusChange(int $commandeId, int $auteurId, string $ancienStatut, string $nouveauStatut, ?string $commentaire): void
+    {
+        if ($ancienStatut === $nouveauStatut) {
+            return;
+        }
+
+        $details = $this->buildStatusDetails($ancienStatut, $nouveauStatut, $commentaire);
+        $this->log($auteurId, 'commande_changement_statut', $commandeId, $details);
+    }
+
+    private function log(int $auteurId, string $action, int $commandeId, ?string $details = null): void
+    {
+        $statement = $this->db->prepare(
+            'INSERT INTO journaux (user_id, action, objet_type, objet_id, details)
+             VALUES (?, ?, ?, ?, ?)'
         );
+        $statement->execute([$auteurId, $action, 'commande', $commandeId, $details]);
+    }
+
+    private function notifyStudent(int $etudiantId, string $message, ?string $lien = null): void
+    {
+        $statement = $this->db->prepare(
+            "INSERT INTO notifications (user_id, message, lien)
+             SELECT id, ?, ?
+             FROM users
+             WHERE id = ?
+               AND deleted_at IS NULL
+               AND actif = 1
+               AND notifications_actives = 1"
+        );
+        $statement->execute([$message, $lien, $etudiantId]);
+    }
+
+    public function validateLignes(mixed $lignes): array
+    {
+        $errors = [];
+
+        if (!is_array($lignes) || empty($lignes)) {
+            return ['errors' => ['lignes' => 'La commande doit contenir au moins un article.'], 'lignes' => []];
+        }
+
+        $normalized = [];
+        $seenProducts = [];
+
+        foreach (array_values($lignes) as $index => $line) {
+            if (!is_array($line)) {
+                $errors['lignes'] = 'Le format des lignes est invalide.';
+
+                continue;
+            }
+
+            $produitId = (int) ($line['produit_id'] ?? 0);
+            $quantiteRaw = $line['quantite'] ?? 1;
+
+            if ($produitId <= 0) {
+                $errors['lignes_' . $index] = 'Le produit sélectionné est invalide.';
+
+                continue;
+            }
+
+            if (isset($seenProducts[$produitId])) {
+                $errors['lignes'] = 'Un même article ne peut pas apparaître deux fois dans la commande.';
+
+                continue;
+            }
+
+            if (is_string($quantiteRaw)) {
+                $quantiteRaw = trim($quantiteRaw);
+            }
+
+            if ($quantiteRaw === '' || !is_numeric($quantiteRaw) || (int) $quantiteRaw != $quantiteRaw) {
+                $errors['lignes_' . $index] = 'La quantité doit être un nombre entier positif.';
+
+                continue;
+            }
+
+            $quantite = (int) $quantiteRaw;
+
+            if ($quantite <= 0) {
+                $errors['lignes_' . $index] = 'La quantité doit être strictement positive.';
+
+                continue;
+            }
+
+            $seenProducts[$produitId] = true;
+            $normalized[] = [
+                'produit_id' => $produitId,
+                'quantite' => $quantite,
+            ];
+        }
+
+        if (empty($normalized) && empty($errors)) {
+            $errors['lignes'] = 'La commande doit contenir au moins un article.';
+        }
+
+        return ['errors' => $errors, 'lignes' => $normalized];
+    }
+
+    public function totalFromLines(array $lines): int
+    {
+        $total = 0;
+
+        foreach ($lines as $line) {
+            $total += ((int) ($line['quantite'] ?? 0)) * ((int) ($line['prix_unitaire'] ?? 0));
+        }
+
+        return $total;
+    }
+
+    private function paginate(array $where, array $params, int $perPage, int $requestedPage, bool $withTotal): array
+    {
+        $whereSql = 'WHERE ' . implode(' AND ', $where);
+        $fromSql = 'FROM commandes c
+                INNER JOIN users u ON u.id = c.etudiant_id
+                LEFT JOIN users cp ON cp.id = c.paiement_confirme_par ';
+
+        $count = $this->db->prepare('SELECT COUNT(*) ' . $fromSql . $whereSql);
         $count->execute($params);
         $total = (int) $count->fetchColumn();
         $pages = max(1, (int) ceil($total / max(1, $perPage)));

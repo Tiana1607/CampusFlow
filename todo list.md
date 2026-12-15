@@ -124,13 +124,13 @@ La vente reste volontairement simple : paiement en espèces au guichet, puis con
 
 ### Développeur 1 — Traitement métier
 
-- [ ] Ajouter les actions du responsable : confirmer le paiement reçu, prendre en charge, terminer/valider, refuser ou annuler selon les statuts retenus.
-- [ ] Refuser les transitions de statut invalides côté serveur.
-- [ ] Définir et tester ce qui arrive à un paiement déjà confirmé lorsqu'une commande ou un billet est annulé ; ne pas présenter un remboursement comme automatique s'il est manuel.
-- [ ] Enregistrer chaque changement important dans `historique` ou `journaux`, avec auteur, date, ancien/nouveau statut et commentaire si nécessaire.
-- [ ] Envoyer une notification à l'étudiant lors d'un changement important de sa commande.
-- [ ] Appliquer la suppression logique et la restauration aux éléments qui doivent rester traçables.
-- [ ] Empêcher la suppression d'un service encore référencé par des commandes ; proposer plutôt sa désactivation.
+- [x] Ajouter les actions du responsable : confirmer le paiement reçu, prendre en charge, terminer/valider, refuser ou annuler selon les statuts retenus.
+- [x] Refuser les transitions de statut invalides côté serveur.
+- [x] Définir et tester ce qui arrive à un paiement déjà confirmé lorsqu'une commande ou un billet est annulé ; ne pas présenter un remboursement comme automatique s'il est manuel.
+- [x] Enregistrer chaque changement important dans `historique` ou `journaux`, avec auteur, date, ancien/nouveau statut et commentaire si nécessaire.
+- [x] Envoyer une notification à l'étudiant lors d'un changement important de sa commande.
+- [x] Appliquer la suppression logique et la restauration aux éléments qui doivent rester traçables.
+- [x] Empêcher la suppression d'un service encore référencé par des commandes ; proposer plutôt sa désactivation.
 
 ### Développeur 2 — Administration et tableaux de bord
 

@@ -230,10 +230,10 @@ L'IA est autorisée. Notez chaque usage significatif.
 
 | Partie | Outil utilisé | Demande formulée (résumé) | Réponse utilisée telle quelle, adaptée ou rejetée ? | Vérification faite (test, lecture, curl) |
 |--------|---------------|---------------------------|------------------------------------------------------|-------------------------------------------|
-| 7 | Copilot | Test de non régression | Vérifications curl des codes et corps HTTP; lint PHP |
-| 7 | Copilot | Générer la documentation | Lecture et validation |
-| 6 | Copilot | Aide avec l'exercice | curl |
-| 4 | Copilot | Fonction inexistante dans Commande.php | Vérifier les fonctions rajoutées / curl |
+| 7 | Copilot | Test de non régression | Telle quelle | Vérifications curl des codes et corps HTTP; lint PHP |
+| 7 | Copilot | Générer la documentation | Adaptée | Lecture et validation |
+| 6 | Copilot | Aide avec l'exercice | curl | Adaptée |
+| 4 | Copilot | Fonction inexistante dans Commande.php | Vérifier les fonctions rajoutées / curl | Rejeté puis adapté| 
 
 **Proposition de l'IA corrigée :** 
 

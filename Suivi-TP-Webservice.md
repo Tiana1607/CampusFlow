@@ -23,7 +23,7 @@
 | 7 | Version 2 | Fait | 60 | 71e805e |
 | 8 | Dépréciation de la v1 | Fait | 15 | d195800 |
 | 9 | Documentation | Fait | 10 | 8680a3b |
-| 10 | Facultatif | Fait | 30 | |
+| 10 | Facultatif | Fait | 30 | a847c0b |
 
 ---
 
@@ -218,9 +218,9 @@ Le filtre facultatif `?statut=` pouvait être ajouté à la v1 sans casser les a
 
 | Partie | Difficulté | Solution trouvée (ou question restée ouverte) |
 |--------|------------|-----------------------------------------------|
-| | | |
-| | | |
-| | | |
+| 4–5 | Le modèle de CampusFlow ne correspond pas exactement à l'exemple du TP : les commandes sont liées à des étudiants, et le montant est calculé depuis les lignes. | Garder les règles d'accès aux données dans le modèle/repository et adapter les entrées/sorties API au schéma existant, sans ajouter de colonnes fictives. |
+| 7 | Faire évoluer la v2 sans modifier le contrat observable de la v1. | Enregistrer des réponses v1 de référence avant les changements, puis les comparer après; les réponses v1 testées sont restées identiques hors identifiant généré. |
+| 8 | Ajouter les en-têtes de dépréciation sans les appliquer à la v2 ni aux routes inconnues. | Appliquer le middleware au seul groupe v1 et vérifier ses en-têtes avec curl. |
 
 ---
 
@@ -230,14 +230,12 @@ L'IA est autorisée. Notez chaque usage significatif.
 
 | Partie | Outil utilisé | Demande formulée (résumé) | Réponse utilisée telle quelle, adaptée ou rejetée ? | Vérification faite (test, lecture, curl) |
 |--------|---------------|---------------------------|------------------------------------------------------|-------------------------------------------|
-| 10 | Copilot | Ajouter une route de découverte des versions API | Adaptée | Réponse `GET /api` vérifiée avec curl |
-| | | | | |
-| | | | | |
-| | | | | |
+| 7 | Copilot | Test de non régression | Vérifications curl des codes et corps HTTP; lint PHP |
+| 7 | Copilot | Générer la documentation | Lecture et validation |
+| 6 | Copilot | Aide avec l'exercice | curl |
+| 4 | Copilot | Fonction inexistante dans Commande.php | Vérifier les fonctions rajoutées / curl |
 
-Question : citez une proposition de l'IA que vous avez dû corriger, et expliquez l'erreur.
-
-…
+**Proposition de l'IA corrigée :** 
 
 ---
 
@@ -245,8 +243,8 @@ Question : citez une proposition de l'IA que vous avez dû corriger, et explique
 
 | Membre | Parties principalement réalisées | Parties relues ou testées pour l'autre |
 |--------|----------------------------------|----------------------------------------|
-| | | |
-| | | |
+| Rovatiana (ETU004153) | Parties 0-3-5-7-9 | Tests curl et non-régression|
+| Jérémie (ETU004286) | Parties 2-4-6-8-10 | Relecture et tests |
 
 ---
 
@@ -254,12 +252,12 @@ Question : citez une proposition de l'IA que vous avez dû corriger, et explique
 
 **Trois notions retenues :**
 
-1. …
-2. …
-3. …
+1. Une API doit préserver le contrat d'une version publiée; une évolution cassante justifie une nouvelle version.
+2. Le modèle et le repository peuvent être partagés entre versions, tandis que les présentateurs adaptent la forme des réponses.
+3. Les codes HTTP et les formats d'erreur font partie du contrat, tout comme les en-têtes de dépréciation.
 
 **Une chose à améliorer dans votre API si vous aviez deux heures de plus :**
 
-…
+Ajouter un script de tests automatisés pour la v2 et vérifier les formats de réponse, les statuts HTTP et les cas d'erreur.
 
 

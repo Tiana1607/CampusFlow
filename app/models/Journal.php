@@ -22,21 +22,25 @@ class Journal
         $statement->execute([$userId, $action, $objetType, $objetId, $details]);
     }
 
-    public function forObject(string $objetType, int $objetId, int $limit = 10): array
+    public function forObject(string $objetType, int $objetId, ?int $limit = 10): array
     {
-        $statement = $this->db->prepare(
+        $sql =
             'SELECT j.id, j.action, j.details, j.created_at,
                     u.prenom, u.nom
              FROM journaux j
              LEFT JOIN users u ON u.id = j.user_id
              WHERE j.objet_type = ? AND j.objet_id = ?
-             ORDER BY j.created_at DESC, j.id DESC
-             LIMIT ?'
-        );
+             ORDER BY j.created_at DESC, j.id DESC';
+        if ($limit !== null) {
+            $sql .= ' LIMIT ?';
+        }
+        $statement = $this->db->prepare($sql);
 
         $statement->bindValue(1, $objetType, PDO::PARAM_STR);
         $statement->bindValue(2, $objetId, PDO::PARAM_INT);
-        $statement->bindValue(3, max(1, $limit), PDO::PARAM_INT);
+        if ($limit !== null) {
+            $statement->bindValue(3, max(1, $limit), PDO::PARAM_INT);
+        }
         $statement->execute();
 
         return $statement->fetchAll(PDO::FETCH_ASSOC);
@@ -146,6 +150,8 @@ class Journal
             'suppression_cours' => 'Suppression de cours',
             'restauration_cours' => 'Restauration de cours',
             'modification_parametres' => 'Modification des paramètres',
+            'creation_commande' => 'Création de commande',
+            'paiement_commande_confirme' => 'Paiement de commande confirmé',
         ];
     }
 

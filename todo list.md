@@ -97,18 +97,18 @@ La vente reste volontairement simple : paiement en espèces au guichet, puis con
 - [x] Enregistrer le mode et le statut du paiement ; faire confirmer le paiement par le rôle autorisé, sans portefeuille ni transaction en ligne.
 - [x] Appliquer les règles convenues pour réserver/libérer la capacité et éviter les ventes au-delà du nombre de places.
 - [x] Après confirmation, permettre à l'étudiant de consulter un billet ou justificatif simple avec la référence de commande et les informations de l'événement.
-- [x] Ajouter les méthodes de liste, détail, création, modification et annulation nécessaires ; conserver les requêtes préparées.
-- [x] Valider les données côté serveur dans une logique réutilisable par le formulaire et les appels JSON éventuels.
+- [ ] Ajouter les méthodes de liste, détail, création, modification et annulation nécessaires ; conserver les requêtes préparées.
+- [ ] Valider les données côté serveur dans une logique réutilisable par le formulaire et les appels JSON éventuels.
 
 ### Développeur 2 — Parcours étudiant et responsable
 
-- [ ] Créer le parcours étudiant pour commander un ou plusieurs services et/ou billets, selon les règles de quantité décidées.
-- [ ] Afficher clairement les frais, le total et les étapes du paiement avant la confirmation de la commande.
-- [ ] Créer la liste des commandes et billets de l'étudiant connecté ; aucune commande d'un autre étudiant ne doit apparaître.
-- [ ] Créer le détail d'une commande avec client, lignes, services/billets, quantités, prix enregistrés, total, paiement, statut et historique.
-- [ ] Créer la liste responsable de toutes les commandes avec recherche, filtres, tri et pagination.
-- [ ] Ajouter l'action permettant au responsable de confirmer un paiement reçu et afficher qui l'a confirmé.
-- [ ] Ajouter messages de validation par champ et conserver les saisies si le formulaire échoue.
+- [x] Créer le parcours étudiant pour commander un ou plusieurs services et/ou billets, selon les règles de quantité décidées.
+- [x] Afficher clairement les frais, le total et les étapes du paiement avant la confirmation de la commande.
+- [x] Créer la liste des commandes et billets de l'étudiant connecté ; aucune commande d'un autre étudiant ne doit apparaître.
+- [x] Créer le détail d'une commande avec client, lignes, services/billets, quantités, prix enregistrés, total, paiement, statut et historique.
+- [x] Créer la liste responsable de toutes les commandes avec recherche, filtres, tri et pagination.
+- [x] Ajouter l'action permettant au responsable de confirmer un paiement reçu et afficher qui l'a confirmé.
+- [x] Ajouter messages de validation par champ et conserver les saisies si le formulaire échoue.
 
 ### Ensemble — tests d'isolation
 

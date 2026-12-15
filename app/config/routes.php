@@ -2,6 +2,7 @@
 
 use app\controllers\AnnonceController;
 use app\controllers\AuthController;
+use app\controllers\CommandeController;
 use app\controllers\DemandeCompteController;
 use app\controllers\EmploiDuTempsController;
 use app\controllers\EvenementController;
@@ -49,6 +50,12 @@ $router->group('', function (Router $router) {
 	$router->post('/evenements/@id/supprimer', [EvenementController::class, 'delete']);
 	$router->post('/evenements/@id/restaurer', [EvenementController::class, 'restore']);
 	$router->get('/evenements/@id', [EvenementController::class, 'show']);
+	$router->get('/commandes/nouvelle', [CommandeController::class, 'catalogue']);
+	$router->post('/commandes/previsualiser', [CommandeController::class, 'preview']);
+	$router->post('/commandes', [CommandeController::class, 'store']);
+	$router->get('/commandes', [CommandeController::class, 'index']);
+	$router->get('/commandes/@id', [CommandeController::class, 'show']);
+	$router->post('/commandes/@id/confirmer-paiement', [CommandeController::class, 'confirmPayment']);
 	$router->get('/espace-responsable', [AuthController::class, 'dashboardResponsable']);
 	$router->get('/espace-administrateur', [AuthController::class, 'dashboardAdmin']);
 	$router->post('/deconnexion', [AuthController::class, 'logout']);

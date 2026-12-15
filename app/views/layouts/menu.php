@@ -22,6 +22,22 @@ $pilotage = array_values(array_filter(
   static fn(array $item): bool => $item['href'] !== '#'
 ));
 
+if ($role === 'etudiant') {
+  $pilotage[] = [
+    'key' => 'catalogue',
+    'label' => 'Catalogue',
+    'icon' => 'file',
+    'href' => url('/commandes/nouvelle'),
+  ];
+}
+
+$pilotage[] = [
+  'key' => 'commandes',
+  'label' => $role === 'etudiant' ? 'Mes commandes' : 'Commandes',
+  'icon' => 'clipboard',
+  'href' => url('/commandes'),
+];
+
 if ($role !== 'admin') {
   $pilotage[] = [
     'key' => 'salles',

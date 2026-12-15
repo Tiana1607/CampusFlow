@@ -340,19 +340,19 @@ class CatalogueController
 
     private function requireUser(): ?array
     {
-        $id = Session::userId();
+        $stored = Session::user();
 
-        if ($id === null) {
+        if ($stored === null) {
             Session::flash('error', 'Veuillez vous connecter.');
             $this->app->redirect(BASE_URL . '/connexion');
             return null;
         }
 
-        $user = $this->users->findById($id);
+        $user = $this->users->findById((int) ($stored['id'] ?? 0));
 
-        if ($user === null || $user['statut'] !== 'approuve' || (int) $user['actif'] !== 1) {
-            Session::logout();
-            Session::flash('error', 'Votre compte ne permet plus d’accéder à cette page.');
+        if ($user === null) {
+            Session::remove('user');
+            Session::flash('error', 'Votre session a expiré. Veuillez vous reconnecter.');
             $this->app->redirect(BASE_URL . '/connexion');
             return null;
         }
@@ -394,14 +394,6 @@ class CatalogueController
         $data['flashes'] = Session::flashes();
         $data['csrf'] = Session::csrfToken();
         $data['nonce'] = $this->app->get('csp_nonce');
-        $data['unreadNotifications'] = 0;
-
-        $userId = Session::userId();
-
-        if ($userId !== null) {
-            $notification = new \app\models\Notification($this->app->db());
-            $data['unreadNotifications'] = $notification->unreadCount($userId);
-        }
 
         $this->app->render($view, $data);
     }

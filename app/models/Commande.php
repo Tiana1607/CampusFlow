@@ -208,7 +208,7 @@ class Commande
             }
             if (($order['statut_paiement'] ?? '') === 'paye') {
                 $this->rollback();
-                return ['ok' => false, 'reason' => 'already_paid'];
+                return ['ok' => false, 'reason' => 'already_processed'];
             }
             if (in_array(($order['statut'] ?? ''), ['annulee', 'refusee'], true)) {
                 $this->rollback();
@@ -230,14 +230,14 @@ class Commande
                 $event = $this->findEventForUpdate($eventId);
                 if ($event === null || ($event['statut'] ?? '') !== 'publie' || !empty($event['deleted_at'])) {
                     $this->rollback();
-                    return ['ok' => false, 'reason' => 'not_found'];
+                    return ['ok' => false, 'reason' => 'event_unavailable'];
                 }
 
                 $exists = $this->db->prepare('SELECT id FROM inscriptions WHERE evenement_id = ? AND user_id = ? LIMIT 1');
                 $exists->execute([$eventId, $studentId]);
                 if ($exists->fetchColumn() !== false) {
                     $this->rollback();
-                    return ['ok' => false, 'reason' => 'already_paid'];
+                    return ['ok' => false, 'reason' => 'already_registered'];
                 }
 
                 $count = $this->db->prepare('SELECT COUNT(*) FROM inscriptions WHERE evenement_id = ?');
@@ -245,7 +245,7 @@ class Commande
                 $inscrits = (int) $count->fetchColumn();
                 if ($inscrits >= (int) $event['capacite']) {
                     $this->rollback();
-                    return ['ok' => false, 'reason' => 'capacity'];
+                    return ['ok' => false, 'reason' => 'event_full'];
                 }
 
                 $code = sprintf('CF-C%d-E%d-U%d-%s', $id, $eventId, $studentId, strtoupper(bin2hex(random_bytes(3))));

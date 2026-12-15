@@ -1,8 +1,8 @@
 # Suivi — TP Webservices REST avec versions
 
-**Binôme** : ………………………………………………
-**Classe / promotion** : ………………………………………………
-**Dépôt Git** : ………………………………………………
+**Binôme** : ETU004286 (Jérémie) / ETU004153 (Rovatiana)
+**Classe / promotion** : S5 / P18B
+**Dépôt Git** : https://github.com/Tiana1607/CampusFlow.git
 
 > Remplissez ce fichier au fil du TP, après chaque partie. Il sera récupéré en fin de séance.
 > Statuts possibles : `À faire` · `En cours` · `Fait` · `Bloqué`
@@ -13,8 +13,8 @@
 
 | Partie | Intitulé | Statut | Temps passé (min) | Commit (hash court) |
 |--------|----------|--------|-------------------|---------------------|
-| 0 | Préparation | En cours | 10 |  |
-| 1 | Isoler le modèle | À faire | | |
+| 0 | Préparation | Fait | 10 | 66f779b |
+| 1 | Isoler le modèle | Fait | 10 | 66f779b |
 | 2 | Première route API v1 | À faire | | |
 | 3 | Codes HTTP et erreurs JSON | À faire | | |
 | 4 | POST, PUT, DELETE | À faire | | |
@@ -33,8 +33,15 @@ Collez, pour chaque partie terminée, la commande `curl` utilisée et les premi�
 
 ### Partie 2 — `GET /api/v1/commandes`
 
+```bash
+curl -i http://localhost:8000/api/v1/commandes
 ```
-(commande + réponse)
+
+```json
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+[{"id":2,"etudiant_id":3,"statut":"en_attente","statut_paiement":"a_payer","mode_paiement":"guichet_especes","paiement_confirme_par":null,"paye_at":null,"created_at":"2026-12-15 08:24:31","deleted_at":null,"nom":"Rakoto","prenom":"Hery","email":"etudiant1@campusflow.test","total":5000,"lignes":1},{"id":1,"etudiant_id":4,"statut":"en_cours","statut_paiement":"paye","mode_paiement":"guichet_especes","paiement_confirme_par":2,"paye_at":"2026-12-15 07:24:31","created_at":"2026-12-15 08:24:31","deleted_at":null,"nom":"Rasoa","prenom":"Miora","email":"etudiant2@campusflow.test","total":5000,"lignes":1}]
 ```
 
 ### Partie 3 — 404 JSON
@@ -86,7 +93,7 @@ Collez, pour chaque partie terminée, la commande `curl` utilisée et les premi�
 
 **Partie 2 — Que renvoie l'API quand la table est vide ? Est-ce du JSON valide ?**
 
-…
+Quand la table est vide, l’API renvoie `[]`. C’est du JSON valide.
 
 **Partie 7 — Pourquoi n'est-il pas nécessaire de dupliquer le SQL entre la v1 et la v2 ?**
 

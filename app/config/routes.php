@@ -18,6 +18,8 @@ use app\controllers\ProfileController;
 use app\controllers\UserController;
 use flight\net\Router;
 
+require_once __DIR__ . '/../api/routes.php';
+
 $app->map('notFound', function () use ($app): void {
 	$app->halt(404, $app->view()->fetch('errors/404'));
 });

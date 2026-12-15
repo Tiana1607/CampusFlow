@@ -51,6 +51,13 @@ class CommandeControllerV1
             return;
         }
 
+        $erreurs = Commande::valider($data);
+        if ($erreurs !== []) {
+            $champ = array_key_first($erreurs);
+            \Reponse::erreur($champ . ' : ' . $erreurs[$champ], 400);
+            return;
+        }
+
         $etudiantId = (int) ($data['etudiant_id'] ?? 0);
         if ($etudiantId === 0 && isset($data['client'])) {
             $etudiant = $this->commandes->findActiveStudentByName(trim((string) $data['client']));
@@ -60,18 +67,6 @@ class CommandeControllerV1
             \Reponse::erreur('etudiant_id ou client est requis', 400);
             return;
         }
-        if (isset($data['montant']) && (!is_numeric($data['montant']) || (float) $data['montant'] < 0)) {
-            \Reponse::erreur('Montant invalide', 400);
-            return;
-        }
-        if (isset($data['date_cmd'])) {
-            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) $data['date_cmd']);
-            if ($date === false || $date->format('Y-m-d') !== (string) $data['date_cmd']) {
-                \Reponse::erreur('Date invalide', 400);
-                return;
-            }
-        }
-
         $id = $this->commandes->createApi($etudiantId);
 
         $this->app->response()->header('Location', "/api/v1/commandes/$id");
@@ -91,16 +86,12 @@ class CommandeControllerV1
             \Reponse::erreur('Corps JSON invalide', 400);
             return;
         }
-        if (isset($data['montant']) && (!is_numeric($data['montant']) || (float) $data['montant'] < 0)) {
-            \Reponse::erreur('Montant invalide', 400);
+
+        $erreurs = Commande::valider($data);
+        if ($erreurs !== []) {
+            $champ = array_key_first($erreurs);
+            \Reponse::erreur($champ . ' : ' . $erreurs[$champ], 400);
             return;
-        }
-        if (isset($data['date_cmd'])) {
-            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) $data['date_cmd']);
-            if ($date === false || $date->format('Y-m-d') !== (string) $data['date_cmd']) {
-                \Reponse::erreur('Date invalide', 400);
-                return;
-            }
         }
 
         $statutEnvoye = (string) ($data['statut'] ?? $commande['statut']);

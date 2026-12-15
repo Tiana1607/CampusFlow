@@ -50,6 +50,39 @@ class Commande
         return $this->repo->findDetail($id);
     }
 
+    public static function valider(array $data): array
+    {
+        $erreurs = [];
+
+        if (trim((string) ($data['client'] ?? '')) === '') {
+            $erreurs['client'] = 'obligatoire';
+        }
+
+        if (!isset($data['montant'])
+            || !is_numeric($data['montant'])
+            || (float) $data['montant'] < 0
+            || floor((float) $data['montant']) !== (float) $data['montant']
+        ) {
+            $erreurs['montant'] = 'entier positif attendu';
+        }
+
+        if (isset($data['statut'])) {
+            $statuts = ['en_attente', 'en_cours', 'terminee', 'annulee', 'refusee', 'payee', 'payée'];
+            if (!in_array((string) $data['statut'], $statuts, true)) {
+                $erreurs['statut'] = 'statut invalide';
+            }
+        }
+
+        if (isset($data['date_cmd'])) {
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) $data['date_cmd']);
+            if ($date === false || $date->format('Y-m-d') !== (string) $data['date_cmd']) {
+                $erreurs['date_cmd'] = 'format AAAA-MM-JJ attendu';
+            }
+        }
+
+        return $erreurs;
+    }
+
     public function findActiveStudentByName(string $name): ?array
     {
         return $this->repo->findActiveStudentByName($name);

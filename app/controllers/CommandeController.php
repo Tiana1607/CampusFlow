@@ -140,6 +140,23 @@ class CommandeController
             return;
         }
 
+        $montant = 0;
+        foreach ($quote['lines'] ?? [] as $line) {
+            $montant += (int) ($line['quantity'] ?? 0) * (int) ($line['price'] ?? 0);
+        }
+        $erreurs = Commande::valider([
+            'client' => trim((string) ($user['prenom'] ?? '') . ' ' . (string) ($user['nom'] ?? '')),
+            'montant' => $montant,
+            'statut' => 'en_attente',
+            'date_cmd' => date('Y-m-d'),
+        ]);
+        if ($erreurs !== []) {
+            $champ = array_key_first($erreurs);
+            Session::flash('error', $champ . ' : ' . $erreurs[$champ]);
+            $this->app->redirect(BASE_URL . '/commandes/nouvelle');
+            return;
+        }
+
         $result = $this->commandes->createFromQuote((int) $user['id'], $quote['lines'] ?? []);
         if (!$result['ok']) {
             unset($quotes[$token]);

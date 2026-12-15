@@ -17,8 +17,8 @@
 | 1 | Isoler le modèle | Fait | 10 | 66f779b |
 | 2 | Première route API v1 | Fait | 20 | ff8e9d6 |
 | 3 | Codes HTTP et erreurs JSON | Fait | 20 | f70f347 |
-| 4 | POST, PUT, DELETE | Fait | 30 | |
-| 5 | Validation et format d'erreur v1 | À faire | | |
+| 4 | POST, PUT, DELETE | Fait | 30 | 1ce8f70 |
+| 5 | Validation et format d'erreur v1 | Fait | 20 | |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
 | 7 | Version 2 | À faire | | |
 | 8 | Dépréciation de la v1 | À faire | | |
@@ -108,8 +108,17 @@ HTTP/1.1 204 No Content
 
 ### Partie 5 — Validation (400)
 
+```bash
+curl -i -X POST http://localhost:8000/api/v1/commandes \
+  -H "Content-Type: application/json" \
+  -d '{"client":"","montant":-5}'
 ```
-(commande + réponse)
+
+```http
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+
+{"erreur":"client : obligatoire"}
 ```
 
 ### Partie 7 — Liste v2 avec pagination et filtre

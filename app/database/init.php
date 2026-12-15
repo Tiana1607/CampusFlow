@@ -8,8 +8,15 @@ if (PHP_SAPI !== 'cli') {
 $dbFile     = __DIR__ . '/database.sqlite';
 $schemaFile = __DIR__ . '/schema.sql';
 $seedFile   = __DIR__ . '/seed.sql';
+$reset      = in_array('--reset', $argv, true);
 
 const DEFAULT_PASSWORD = 'password123';
+const CURRENT_SCHEMA_VERSION = '20261215_001_catalogue_commandes';
+
+if (count(array_slice($argv, 1)) > ($reset ? 1 : 0)) {
+    fwrite(STDERR, "Usage : php app/database/init.php [--reset]\n");
+    exit(2);
+}
 
 foreach ([$schemaFile, $seedFile] as $file) {
     if (!is_file($file)) {
@@ -18,9 +25,22 @@ foreach ([$schemaFile, $seedFile] as $file) {
     }
 }
 
-foreach ([$dbFile, $dbFile . '-wal', $dbFile . '-shm'] as $f) {
-    if (is_file($f)) {
-        unlink($f);
+if (is_file($dbFile) && !$reset) {
+    fwrite(
+        STDERR,
+        "La base existe déjà et n'a pas été modifiée.\n"
+        . "Pour appliquer les migrations : php app/database/migrate.php\n"
+        . "Pour recréer explicitement une base de démonstration : php app/database/init.php --reset\n"
+    );
+    exit(2);
+}
+
+if ($reset) {
+    foreach ([$dbFile, $dbFile . '-wal', $dbFile . '-shm'] as $f) {
+        if (is_file($f) && !unlink($f)) {
+            fwrite(STDERR, "Impossible de supprimer le fichier de base : $f\n");
+            exit(1);
+        }
     }
 }
 
@@ -33,6 +53,8 @@ try {
 
     $pdo->exec(file_get_contents($schemaFile));
     echo "Schéma créé.\n";
+    $migration = $pdo->prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (:version)');
+    $migration->execute([':version' => CURRENT_SCHEMA_VERSION]);
 
     $hash = password_hash(DEFAULT_PASSWORD, PASSWORD_DEFAULT);
     $stmt = $pdo->prepare(

@@ -270,18 +270,27 @@ Fichiers générés localement et non versionnés :
 
 ## Réinitialiser les données
 
-Pour repartir d’une base propre :
+Pour créer la base de démonstration si elle n’existe pas encore :
 
 ```bash
 php app/database/init.php
 ```
 
-Cette commande :
+Si une base existe déjà, ce script s’arrête sans la modifier. Pour lui appliquer les migrations incrémentales sans supprimer ses données :
 
-1. supprime `app/database/database.sqlite` ;
-2. recrée le schéma ;
-3. recrée les comptes de démonstration ;
-4. insère les annonces, événements, cours, notifications et paramètres par défaut.
+```bash
+php app/database/migrate.php
+```
+
+La migration du catalogue, des commandes et des billets est enregistrée dans `schema_migrations` et ne s'applique qu'une fois. Elle conserve les tables et inscriptions existantes.
+
+Pour supprimer explicitement la base locale et recréer toutes les données de démonstration, il faut passer l'option destructive :
+
+```bash
+php app/database/init.php --reset
+```
+
+Cette dernière commande efface `app/database/database.sqlite` ainsi que ses fichiers SQLite `-wal` et `-shm`, puis recrée le schéma, les comptes et les données de démonstration. Ne l'utilisez pas pour mettre à jour une base contenant des données à conserver.
 
 ---
 

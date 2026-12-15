@@ -4,21 +4,21 @@
 
 Faire évoluer CampusFlow sans repartir de zéro : un étudiant devient le client, le catalogue représente les services payants du campus, une inscription à un événement peut devenir un billet, et une demande d'achat devient une commande. Les annonces, emplois du temps, salles et notifications restent en place comme modules complémentaires.
 
-La vente reste volontairement simple : pas de portefeuille, pas de solde utilisateur et pas de passerelle bancaire. Le mode précis sera choisi au Sprint 0 ; proposition de départ : paiement hors application, puis confirmation manuelle par un responsable. Les services gratuits peuvent garder un prix de zéro.
+La vente reste volontairement simple : paiement en espèces au guichet, puis confirmation manuelle par un responsable. Il n'y a ni portefeuille, ni solde utilisateur, ni passerelle bancaire. Les montants sont en Ariary (MGA) ; les tarifs du jeu de démonstration sont fictifs et à valider par l'établissement.
 
 ## Correspondance avec CampusFlow
 
 | Entité du cahier | Correspondance proposée |
 |---|---|
 | User | `users` existante : authentification et rôles |
-| Customer | Étudiant lié à son compte `users` ; créer un profil `clients` avec `user_id` unique seulement si une entité/table Client distincte est exigée |
-| Category | Nouvelle table de catégories de services, par exemple `categories_services` |
-| Product | Élément vendable du catalogue : service du campus ou billet lié à un événement ; expliquer cette adaptation dans la documentation |
-| Order | Table `demandes` existante, à faire évoluer en commande de services/billets plutôt que de créer un second workflow concurrent |
-| OrderLine | Nouvelle table `lignes_demande`, pour associer plusieurs services et/ou billets à une commande |
+| Customer | Étudiant ayant un compte `users` ; `commandes.etudiant_id` le relie sans recopier ses données d'authentification |
+| Category | Nouvelle table `categories_services` pour les catégories de produits |
+| Product | Élément vendable du catalogue dans `produits` : service du campus ou billet lié à un événement |
+| Order | Nouvelle table `commandes`, séparée de `demandes` qui garde son sens de démarche administrative |
+| OrderLine | Nouvelle table `lignes_commande`, pour associer plusieurs services et/ou billets à une commande |
 | AuditLog (avancé) | `journaux` existante, à réutiliser pour tracer les actions importantes |
 
-> À valider ensemble avant de coder : le nom français des tables est-il accepté si leur rôle dans le modèle correspond bien aux entités du cahier ? Si les noms exacts sont imposés, décider d'une migration de `demandes` vers `commandes` avant de commencer. Il faut aussi relier les billets à `evenements` et décider comment garder `inscriptions` cohérente avec les ventes.
+> Les tables `commandes` et `lignes_commande` sont distinctes des demandes administratives. Un billet est lié à un événement et sa vente confirmée crée une inscription ; `inscriptions` reste la source de vérité pour le nombre de places prises.
 
 ## Rôles retenus
 
@@ -35,22 +35,22 @@ La vente reste volontairement simple : pas de portefeuille, pas de solde utilisa
 
 **À faire ensemble — prérequis des autres sprints**
 
-- [ ] Relire le cahier et confirmer que « commande de services universitaires » est une adaptation acceptable du contexte commercial.
+- [x] Relire le cahier et confirmer que « commande de services universitaires » est une adaptation acceptable du contexte commercial.
 - [x] Confirmer le périmètre : vente de billets d'événement et frais sur les services, sans portefeuille utilisateur.
-- [ ] Choisir le mode de paiement simplifié (proposition : paiement hors application, par exemple au guichet, puis confirmation manuelle par un responsable).
-- [ ] Définir les statuts de paiement (par exemple à payer, à confirmer, payé, remboursé/annulé) et qui peut les modifier.
-- [ ] Définir quand une place est réservée : à la création de commande ou seulement après confirmation du paiement ; décider du délai d'expiration des commandes non payées.
-- [ ] Décider si un étudiant peut acheter plusieurs billets pour un même événement ou seulement le sien ; préciser si les participants doivent avoir chacun un compte.
-- [ ] Décider comment l'achat d'un billet met à jour `inscriptions` et le calcul des places restantes, sans compter deux fois une réservation.
-- [ ] Définir la devise et la règle d'arrondi ; stocker les frais unitaires dans la ligne au moment de la commande.
-- [ ] Choisir les noms finaux : conserver `demandes` comme commandes ou la migrer vers `commandes`.
-- [ ] Décider si `users` suffit pour représenter le client ou si une table `clients` liée 1:1 est nécessaire pour le rendu.
-- [ ] Dessiner le modèle relationnel : client/étudiant → commandes → lignes → services/billets → catégories, avec lien billet-événement.
-- [ ] Définir les statuts et transitions de commande et de paiement séparément.
-- [ ] Définir les champs requis, contraintes et règles de suppression des données liées.
+- [x] Choisir le mode de paiement : paiement en espèces au guichet, confirmé manuellement par un responsable.
+- [x] Séparer le statut de la commande du statut du paiement ; le paiement passe de `a_payer` à `paye` après confirmation.
+- [x] Réserver la place seulement à la confirmation du paiement ; vérifier la capacité dans une transaction.
+- [x] Limiter la billetterie à un billet par étudiant et par événement ; l'étudiant est le participant.
+- [x] Relier le billet payé à `inscriptions`, qui reste la seule source du nombre de places occupées.
+- [x] Utiliser des montants entiers en Ariary (MGA) et conserver le prix unitaire payé sur chaque ligne.
+- [x] Créer `commandes` sans modifier la table `demandes` administrative.
+- [x] Utiliser le compte étudiant existant comme client, sans dupliquer les informations de compte.
+- [x] Dessiner le modèle relationnel : étudiant → commandes → lignes → services/billets → catégories, avec lien billet-événement.
+- [x] Définir les statuts et transitions de commande et de paiement séparément.
+- [x] Définir les champs requis, contraintes et règles de suppression des données liées.
 - [ ] Répartir les fichiers et les routes entre les développeurs, puis convenir des noms de champs avant l'intégration.
 
-**Résultat attendu :** un modèle de données validé, le parcours de paiement écrit en quelques étapes et une courte matrice des permissions. Pas de code de paiement tant que le mode n'est pas tranché.
+**Résultat obtenu :** modèle de données et rôles visés documentés. Le paiement se fait au guichet en espèces ; un responsable le confirme dans l'application, sans portefeuille ni passerelle.
 
 ---
 
@@ -58,16 +58,16 @@ La vente reste volontairement simple : pas de portefeuille, pas de solde utilisa
 
 ### Développeur 1 — Données et modèles
 
-- [ ] Ajouter une migration SQLite incrémentale : ne pas effacer la base de développement ni les tables existantes.
-- [ ] Ajouter les catégories : nom requis, description facultative, statut actif/inactif.
-- [ ] Ajouter le catalogue des articles vendables : catégorie, nom, description, type (service ou billet), prix non négatif et statut actif/inactif.
-- [ ] Lier les produits de type billet à un événement et prévoir les données nécessaires pour afficher le billet acheté.
-- [ ] Ajouter les champs nécessaires au paiement simplifié : mode choisi, statut de paiement, date et responsable ayant confirmé ; ne stocker aucune donnée bancaire.
-- [ ] Ajouter les contraintes : clés étrangères, nom requis, prix non négatif, quantité positive et index utiles.
-- [ ] Relier les clients aux comptes étudiants sans recopier les mots de passe ni les données d'authentification.
-- [ ] Prévoir le lien entre billet vendu, commande et inscription à l'événement ; garder une seule source fiable pour la capacité restante.
-- [ ] Mettre à jour `schema.sql`, `seed.sql` et le script d'initialisation pour une base neuve.
-- [ ] Ajouter quelques catégories, services payants/gratuits et événements avec billets de démonstration.
+- [x] Ajouter une migration SQLite incrémentale : ne pas effacer la base de développement ni les tables existantes.
+- [x] Ajouter les catégories : nom requis, description facultative, statut actif/inactif.
+- [x] Ajouter le catalogue des articles vendables : catégorie, nom, description, type (service ou billet), prix non négatif et statut actif/inactif.
+- [x] Lier les produits de type billet à un événement et prévoir les données nécessaires pour afficher le billet acheté.
+- [x] Ajouter les champs nécessaires au paiement simplifié : mode choisi, statut de paiement, date et responsable ayant confirmé ; ne stocker aucune donnée bancaire.
+- [x] Ajouter les contraintes : clés étrangères, nom requis, prix non négatif, quantité positive et index utiles.
+- [x] Relier les commandes aux comptes étudiants sans recopier les mots de passe ni les données d'authentification.
+- [x] Prévoir le lien entre billet vendu, commande et inscription à l'événement ; garder une seule source fiable pour la capacité restante.
+- [x] Mettre à jour `schema.sql`, `seed.sql` et le script d'initialisation pour une base neuve.
+- [x] Ajouter quelques catégories, services payants/gratuits et événements avec billets de démonstration.
 
 ### Développeur 2 — Catalogue et interface
 
@@ -89,7 +89,7 @@ La vente reste volontairement simple : pas de portefeuille, pas de solde utilisa
 
 ### Développeur 1 — Modèle et règles métier
 
-- [ ] Faire évoluer `demandes` en commande de services/billets, ou effectuer la migration convenue vers `commandes`.
+- [ ] Ajouter les opérations métier aux nouvelles tables `commandes` et `lignes_commande`, sans modifier `demandes`.
 - [ ] Ajouter les lignes : commande, produit, quantité, prix unitaire enregistré au moment de la commande.
 - [ ] Vérifier les contraintes : quantité strictement positive, produit achetable, commande liée au bon étudiant.
 - [ ] Calculer le total à partir des lignes (`quantité × prix unitaire`) ; ne jamais faire confiance à un total envoyé par le navigateur.

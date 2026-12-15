@@ -44,12 +44,71 @@ INSERT INTO evenements (titre, description, date_debut, date_fin, lieu, capacite
      'Réunion terminée.',
      datetime('now', '-10 days', 'start of day', '+10 hours'),
      datetime('now', '-10 days', 'start of day', '+11 hours'),
-     'Amphi 1', 100, 'termine', 2);
+     'Amphi 1', 100, 'termine', 2),
+    ('Soirée CampusFlow - billetterie de démonstration',
+     'Événement de test pour parcourir l’achat et la confirmation manuelle d’un billet.',
+     datetime('now', '+14 days', 'start of day', '+18 hours'),
+     datetime('now', '+14 days', 'start of day', '+20 hours'),
+     'Amphi 1', 50, 'publie', 2);
+
+-- Catalogue de démonstration. Les tarifs sont fictifs et à valider par l'établissement.
+INSERT INTO categories_services (nom, description, statut) VALUES
+    ('Scolarité', 'Prestations et documents du service de scolarité.', 'actif'),
+    ('Vie étudiante', 'Services pratiques proposés aux étudiants.', 'actif'),
+    ('Événements', 'Billetterie des événements du campus.', 'actif');
+
+INSERT INTO produits (categorie_id, nom, description, type, prix, statut)
+SELECT id, 'Attestation de scolarité', 'Demande de document de scolarité.', 'service', 5000, 'actif'
+FROM categories_services WHERE nom = 'Scolarité';
+
+INSERT INTO produits (categorie_id, nom, description, type, prix, statut)
+SELECT id, 'Certificat numérique gratuit', 'Version numérique gratuite du certificat.', 'service', 0, 'actif'
+FROM categories_services WHERE nom = 'Scolarité';
+
+INSERT INTO produits (categorie_id, nom, description, type, prix, statut)
+SELECT id, 'Carte étudiante de remplacement', 'Remplacement d’une carte étudiante perdue.', 'service', 10000, 'actif'
+FROM categories_services WHERE nom = 'Vie étudiante';
+
+INSERT INTO produits (categorie_id, nom, description, type, evenement_id, prix, statut)
+SELECT c.id, 'Billet - Soirée CampusFlow', 'Billet de démonstration ; tarif à confirmer par l’établissement.',
+       'billet', e.id, 5000, 'actif'
+FROM categories_services c
+CROSS JOIN evenements e
+WHERE c.nom = 'Événements'
+  AND e.titre = 'Soirée CampusFlow - billetterie de démonstration';
 
 INSERT INTO inscriptions (evenement_id, user_id) VALUES
     (1, 3),
     (2, 3),
     (2, 4);   -- l'atelier (capacité 2) est complet
+
+-- Commandes de démonstration : un billet payé au guichet et un service à payer.
+INSERT INTO commandes
+    (id, etudiant_id, statut, statut_paiement, mode_paiement, paiement_confirme_par, paye_at)
+VALUES
+    (1, 4, 'en_cours', 'paye', 'guichet_especes', 2, datetime('now', '-1 hour')),
+    (2, 3, 'en_attente', 'a_payer', 'guichet_especes', NULL, NULL);
+
+INSERT INTO lignes_commande (commande_id, produit_id, quantite, prix_unitaire)
+SELECT 1, p.id, 1, p.prix
+FROM produits p
+JOIN evenements e ON e.id = p.evenement_id
+WHERE p.type = 'billet'
+  AND e.titre = 'Soirée CampusFlow - billetterie de démonstration';
+
+INSERT INTO lignes_commande (commande_id, produit_id, quantite, prix_unitaire)
+SELECT 2, p.id, 1, p.prix
+FROM produits p
+WHERE p.type = 'service'
+  AND p.nom = 'Attestation de scolarité';
+
+INSERT INTO inscriptions (evenement_id, user_id, ligne_commande_id, code_billet)
+SELECT e.id, 4, lc.id, 'CF-DEMO-ETU4-001'
+FROM lignes_commande lc
+JOIN produits p ON p.id = lc.produit_id
+JOIN evenements e ON e.id = p.evenement_id
+WHERE lc.commande_id = 1
+  AND p.type = 'billet';
 
 -- Emplois du temps (groupe L2-G1)
 INSERT INTO cours (intitule, date, heure_debut, heure_fin, salle_id, groupe, infos) VALUES

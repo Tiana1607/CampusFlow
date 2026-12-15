@@ -89,16 +89,16 @@ La vente reste volontairement simple : paiement en espèces au guichet, puis con
 
 ### Développeur 1 — Modèle et règles métier
 
-- [ ] Ajouter les opérations métier aux nouvelles tables `commandes` et `lignes_commande`, sans modifier `demandes`.
-- [ ] Ajouter les lignes : commande, produit, quantité, prix unitaire enregistré au moment de la commande.
-- [ ] Vérifier les contraintes : quantité strictement positive, produit achetable, commande liée au bon étudiant.
-- [ ] Calculer le total à partir des lignes (`quantité × prix unitaire`) ; ne jamais faire confiance à un total envoyé par le navigateur.
-- [ ] Enregistrer la création de commande et de toutes ses lignes dans une transaction SQLite.
-- [ ] Enregistrer le mode et le statut du paiement ; faire confirmer le paiement par le rôle autorisé, sans portefeuille ni transaction en ligne.
-- [ ] Appliquer les règles convenues pour réserver/libérer la capacité et éviter les ventes au-delà du nombre de places.
-- [ ] Après confirmation, permettre à l'étudiant de consulter un billet ou justificatif simple avec la référence de commande et les informations de l'événement.
-- [ ] Ajouter les méthodes de liste, détail, création, modification et annulation nécessaires ; conserver les requêtes préparées.
-- [ ] Valider les données côté serveur dans une logique réutilisable par le formulaire et les appels JSON éventuels.
+- [x] Ajouter les opérations métier aux nouvelles tables `commandes` et `lignes_commande`, sans modifier `demandes`.
+- [x] Ajouter les lignes : commande, produit, quantité, prix unitaire enregistré au moment de la commande.
+- [x] Vérifier les contraintes : quantité strictement positive, produit achetable, commande liée au bon étudiant.
+- [x] Calculer le total à partir des lignes (`quantité × prix unitaire`) ; ne jamais faire confiance à un total envoyé par le navigateur.
+- [x] Enregistrer la création de commande et de toutes ses lignes dans une transaction SQLite.
+- [x] Enregistrer le mode et le statut du paiement ; faire confirmer le paiement par le rôle autorisé, sans portefeuille ni transaction en ligne.
+- [x] Appliquer les règles convenues pour réserver/libérer la capacité et éviter les ventes au-delà du nombre de places.
+- [x] Après confirmation, permettre à l'étudiant de consulter un billet ou justificatif simple avec la référence de commande et les informations de l'événement.
+- [x] Ajouter les méthodes de liste, détail, création, modification et annulation nécessaires ; conserver les requêtes préparées.
+- [x] Valider les données côté serveur dans une logique réutilisable par le formulaire et les appels JSON éventuels.
 
 ### Développeur 2 — Parcours étudiant et responsable
 

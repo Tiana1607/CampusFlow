@@ -66,7 +66,7 @@ try {
 
     $users = [
         ['Admin',       'Alice', 'admin@campusflow.test',       'admin',       null,    1, 'approuve',   0],
-        ['Responsable', 'Rado',  'responsable@campusflow.test', 'responsable', null,    1, 'approuve',   1],
+        ['Responsable', 'Rado',  '  ', 'responsable', null,    1, 'approuve',   1],
         ['Rakoto',      'Hery',  'etudiant1@campusflow.test',   'etudiant',    'L2-G1', 1, 'approuve',   0],
         ['Rasoa',       'Miora', 'etudiant2@campusflow.test',   'etudiant',    'L2-G1', 1, 'approuve',   0],
         ['Attente',     'Nina',  'enattente@campusflow.test',   'etudiant',    null,    0, 'en_attente', 0],

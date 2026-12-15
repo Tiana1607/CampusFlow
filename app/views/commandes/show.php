@@ -48,6 +48,15 @@ ob_start();
         <a class="btn btn--secondary" href="<?= e(url('/commandes')) ?>">
             <?= icon('chevron-left') ?> <?= $manager ? 'Retour aux commandes' : 'Mes commandes' ?>
         </a>
+        <?php if ($manager && in_array((string) $order['statut'], ['terminee', 'annulee', 'refusee'], true)): ?>
+            <button class="btn btn--danger-outline" type="button" data-modal-open
+                data-confirm-action="<?= e(url('/commandes/' . $id . '/supprimer')) ?>"
+                data-confirm-title="Déplacer la commande #<?= $id ?> dans la corbeille ?"
+                data-confirm-text="La commande sera masquée des listes actives et pourra être restaurée."
+                data-confirm-label="Déplacer dans la corbeille">
+                <?= icon('trash') ?> Supprimer
+            </button>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -164,6 +173,36 @@ ob_start();
         <h2 class="card__title">Prochaine étape : paiement au guichet</h2>
         <p>Présentez la référence de commande #<?= $id ?> et réglez en espèces. Un responsable confirmera le paiement dans l’application.</p>
         <p class="muted">Les billets et les places associées seront disponibles après cette confirmation.</p>
+    </section>
+<?php endif; ?>
+
+<?php if ($manager && in_array((string) $order['statut'], ['en_attente', 'en_cours'], true)): ?>
+    <section class="card card--pad" aria-labelledby="order-processing-title">
+        <h2 class="card__title" id="order-processing-title">Traitement de la commande</h2>
+        <p>Les changements de statut sont ajoutés à l’historique et signalés à l’étudiant.</p>
+        <form class="form-grid section-gap--small" method="post" action="<?= e(url('/commandes/' . $id . '/statut')) ?>">
+            <input type="hidden" name="_token" value="<?= e($csrf) ?>">
+            <div class="form-field">
+                <label for="statut">Action</label>
+                <select class="form-select" id="statut" name="statut" required>
+                    <?php if ($order['statut'] === 'en_attente'): ?>
+                        <option value="refusee">Refuser la commande</option>
+                        <option value="annulee">Annuler la commande</option>
+                    <?php else: ?>
+                        <option value="terminee">Terminer la commande</option>
+                        <option value="refusee">Refuser la commande</option>
+                        <option value="annulee">Annuler la commande</option>
+                    <?php endif; ?>
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="commentaire">Motif ou commentaire <span class="muted">(obligatoire en cas de refus)</span></label>
+                <textarea class="form-input" id="commentaire" name="commentaire" rows="3" maxlength="500"></textarea>
+            </div>
+            <div class="form-field form-field--full">
+                <button class="btn btn--secondary" type="submit"><?= icon('check') ?> Enregistrer le statut</button>
+            </div>
+        </form>
     </section>
 <?php endif; ?>
 

@@ -73,6 +73,7 @@ if ($role === 'admin') {
   $groups[] = [
     'title' => 'Administration',
     'items' => [
+      ['key' => 'catalogue-admin', 'label' => 'Catalogue', 'icon' => 'file', 'href' => url('/catalogue-admin')],
       ['key' => 'utilisateurs', 'label' => 'Utilisateurs', 'icon' => 'users', 'href' => url('/utilisateurs')],
       [
         'key' => 'utilisateurs-en-attente',

@@ -2,6 +2,7 @@
 namespace app\models;
 
 use PDO;
+use PDOException;
 
 class CategorieService
 {
@@ -32,6 +33,80 @@ class CategorieService
         $categorie = $statement->fetch(PDO::FETCH_ASSOC);
 
         return $categorie === false ? null : $categorie;
+    }
+
+    public function listForAdmin(bool $corbeille = false): array
+    {
+        $condition = $corbeille ? 'IS NOT NULL' : 'IS NULL';
+        $statement = $this->db->query(
+            "SELECT c.id, c.nom, c.description, c.statut, c.created_at, c.updated_at, c.deleted_at,
+                    (SELECT COUNT(*) FROM produits p
+                     WHERE p.categorie_id = c.id AND p.deleted_at IS NULL) AS produits
+             FROM categories_services c
+             WHERE c.deleted_at {$condition}
+             ORDER BY c.nom COLLATE NOCASE, c.id"
+        );
+
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function create(string $nom, ?string $description, int $acteurId): array
+    {
+        $nom = trim($nom);
+        $description = trim((string) $description);
+        if ($nom === '') {
+            return ['ok' => false, 'message' => 'Le nom de la catégorie est obligatoire.'];
+        }
+
+        try {
+            $statement = $this->db->prepare(
+                "INSERT INTO categories_services (nom, description, statut)
+                 VALUES (?, ?, 'actif')"
+            );
+            $statement->execute([$nom, $description !== '' ? $description : null]);
+        } catch (PDOException $exception) {
+            if (str_contains($exception->getMessage(), 'UNIQUE constraint failed: categories_services.nom')) {
+                return ['ok' => false, 'message' => 'Une catégorie porte déjà ce nom.'];
+            }
+
+            throw $exception;
+        }
+
+        $id = (int) $this->db->lastInsertId();
+        $this->log($acteurId, 'categorie_creation', $id, 'Catégorie créée.');
+
+        return ['ok' => true, 'id' => $id, 'message' => 'Catégorie créée.'];
+    }
+
+    public function update(int $id, string $nom, ?string $description, int $acteurId): array
+    {
+        $nom = trim($nom);
+        $description = trim((string) $description);
+        if ($nom === '') {
+            return ['ok' => false, 'message' => 'Le nom de la catégorie est obligatoire.'];
+        }
+        if ($this->findById($id) === null) {
+            return ['ok' => false, 'message' => 'Catégorie introuvable.'];
+        }
+
+        try {
+            $statement = $this->db->prepare(
+                "UPDATE categories_services
+                 SET nom = ?, description = ?, updated_at = datetime('now')
+                 WHERE id = ? AND deleted_at IS NULL"
+            );
+            $statement->execute([$nom, $description !== '' ? $description : null, $id]);
+        } catch (PDOException $exception) {
+            if (str_contains($exception->getMessage(), 'UNIQUE constraint failed: categories_services.nom')) {
+                return ['ok' => false, 'message' => 'Une catégorie porte déjà ce nom.'];
+            }
+
+            throw $exception;
+        }
+
+        $this->log($acteurId, 'categorie_modification', $id, 'Catégorie modifiée.');
+
+        return ['ok' => true, 'message' => 'Catégorie modifiée.'];
     }
 
     public function setStatut(int $id, string $statut, int $acteurId): array
@@ -83,6 +158,19 @@ class CategorieService
 
     public function restore(int $id, int $acteurId): array
     {
+        $categorie = $this->findById($id, true);
+        if ($categorie === null || $categorie['deleted_at'] === null) {
+            return ['ok' => false, 'message' => 'Catégorie introuvable ou déjà active.'];
+        }
+
+        $duplicate = $this->db->prepare(
+            'SELECT 1 FROM categories_services WHERE nom = ? AND id <> ? LIMIT 1'
+        );
+        $duplicate->execute([$categorie['nom'], $id]);
+        if ($duplicate->fetchColumn() !== false) {
+            return ['ok' => false, 'message' => 'Une catégorie porte déjà ce nom; renommez-la avant de restaurer celle-ci.'];
+        }
+
         $statement = $this->db->prepare(
             "UPDATE categories_services SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ? AND deleted_at IS NOT NULL"
         );

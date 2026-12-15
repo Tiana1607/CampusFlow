@@ -429,6 +429,9 @@ class AuthController
             $data['signalements'] = $this->dashboards->signalementsParStatut();
             $data['comptesEnAttente'] = $this->dashboards->pendingAccounts(5);
             $data['demandesCompte'] = $this->dashboards->pendingDemandes(5);
+            $data['commandesStats'] = $this->dashboards->commandesStats();
+            $data['recettesCommandes'] = $this->dashboards->recettesParMois(6);
+            $data['produitsDemandes'] = $this->dashboards->produitsPlusDemandes(5);
             $data['comptesEnAttenteTotal'] = $counts['comptes_en_attente'];
             $data['demandesCompteTotal'] = $counts['demandes_compte_en_attente'];
             $data['stats'] = [

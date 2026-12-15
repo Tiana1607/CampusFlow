@@ -11,6 +11,9 @@ $roles = is_array($roles ?? null) ? $roles : [];
 $signalements = is_array($signalements ?? null) ? $signalements : [];
 $comptesEnAttente = is_array($comptesEnAttente ?? null) ? $comptesEnAttente : [];
 $demandesCompte = is_array($demandesCompte ?? null) ? $demandesCompte : [];
+$commandesStats = is_array($commandesStats ?? null) ? $commandesStats : [];
+$recettesCommandes = is_array($recettesCommandes ?? null) ? $recettesCommandes : [];
+$produitsDemandes = is_array($produitsDemandes ?? null) ? $produitsDemandes : [];
 $comptesEnAttenteTotal = (int) ($comptesEnAttenteTotal ?? count($comptesEnAttente));
 $demandesCompteTotal = (int) ($demandesCompteTotal ?? count($demandesCompte));
 $pageTitle = 'Espace administrateur';
@@ -43,6 +46,13 @@ $maxSignalements = 1;
 foreach ($signalements as $total) {
     $maxSignalements = max($maxSignalements, (int) $total);
 }
+$maxRecettes = 1;
+$totalRecettes = 0;
+foreach ($recettesCommandes as $point) {
+    $total = (int) ($point['total'] ?? 0);
+    $maxRecettes = max($maxRecettes, $total);
+    $totalRecettes += $total;
+}
 
 ob_start();
 ?>
@@ -54,6 +64,12 @@ ob_start();
     </div>
 
     <div class="page-head__actions">
+        <a class="btn btn--secondary" href="<?= e(url('/catalogue-admin')) ?>">
+            <?= icon('file') ?> Gérer le catalogue
+        </a>
+        <a class="btn btn--secondary" href="<?= e(url('/commandes')) ?>">
+            <?= icon('clipboard') ?> Commandes
+        </a>
         <a class="btn btn--primary" href="<?= e(url('/utilisateurs-en-attente')) ?>">
             <?= icon('clock') ?> Comptes en attente
         </a>
@@ -80,6 +96,101 @@ ob_start();
         </article>
     <?php endforeach; ?>
 </section>
+
+<div class="section-space" aria-hidden="true"></div>
+
+<section aria-labelledby="commerce-title">
+    <h2 class="page-title" id="commerce-title">Ventes et commandes</h2>
+    <p class="muted section-gap--small">Les recettes comptent uniquement les paiements confirmés; les commandes non payées, annulées ou refusées sont exclues.</p>
+    <div class="stats">
+        <?php
+        $commerceStats = [
+            ['key' => 'a_payer', 'label' => 'À payer', 'hint' => 'Paiement en attente', 'icon' => 'clock', 'tone' => 'amber', 'href' => '/commandes?mode=toutes&paiement=a_payer'],
+            ['key' => 'paye', 'label' => 'Commandes payées', 'hint' => 'Paiement confirmé', 'icon' => 'check', 'tone' => 'cyan', 'href' => '/commandes?mode=toutes&paiement=paye'],
+            ['key' => 'en_cours', 'label' => 'En cours', 'hint' => 'Commandes traitées', 'icon' => 'clipboard', 'tone' => 'pink', 'href' => '/commandes?mode=toutes&statut=en_cours'],
+            ['key' => 'terminee', 'label' => 'Terminées', 'hint' => 'Commandes finalisées', 'icon' => 'check', 'tone' => 'sun', 'href' => '/commandes?mode=toutes&statut=terminee'],
+        ];
+        ?>
+        <?php foreach ($commerceStats as $commerceStat): ?>
+            <article class="stat stat--<?= e($commerceStat['tone']) ?>">
+                <div class="stat__top">
+                    <span class="stat__icon"><?= icon($commerceStat['icon']) ?></span>
+                </div>
+                <p class="stat__value"><?= (int) ($commandesStats[$commerceStat['key']] ?? 0) ?></p>
+                <p class="stat__label"><?= e($commerceStat['label']) ?></p>
+                <p class="muted stat__hint"><?= e($commerceStat['hint']) ?></p>
+                <a class="card__link" href="<?= e(url($commerceStat['href'])) ?>">Voir les commandes <?= icon('arrow-right') ?></a>
+            </article>
+        <?php endforeach; ?>
+    </div>
+</section>
+
+<div class="section-space" aria-hidden="true"></div>
+
+<div class="grid grid--main">
+    <section class="card">
+        <div class="card__head">
+            <div>
+                <h2 class="card__title">Recettes confirmées</h2>
+                <p class="card__sub">Six derniers mois · paiements confirmés, hors commandes annulées ou refusées</p>
+            </div>
+        </div>
+        <div class="card__body">
+            <?php if ($recettesCommandes === [] || $totalRecettes === 0): ?>
+                <?php partial('empty_state', [
+                    'icon' => 'chart',
+                    'title' => 'Aucune recette sur la période',
+                    'text' => 'Les paiements confirmés apparaîtront ici.',
+                ]); ?>
+            <?php else: ?>
+                <div class="chart">
+                    <?php foreach ($recettesCommandes as $point): ?>
+                        <?php $hauteur = (int) round(((int) ($point['total'] ?? 0)) / $maxRecettes * 100); ?>
+                        <a class="chart__col" href="<?= e(url('/commandes?mode=toutes&paiement=paye&date_debut=' . rawurlencode((string) $point['date_debut']) . '&date_fin=' . rawurlencode((string) $point['date_fin']))) ?>"
+                            aria-label="<?= e((string) $point['label']) ?> : <?= number_format((int) $point['total'], 0, ',', ' ') ?> MGA de paiements confirmés">
+                            <span class="chart__bar chart__bar--cyan" style="height: <?= max(4, $hauteur) ?>%"
+                                title="<?= number_format((int) $point['total'], 0, ',', ' ') ?> MGA"></span>
+                            <span class="chart__label"><?= e((string) $point['label']) ?></span>
+                            <span class="chart__label"><?= number_format((int) $point['total'], 0, ',', ' ') ?> MGA</span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card__head">
+            <div>
+                <h2 class="card__title">Articles les plus demandés</h2>
+                <p class="card__sub">Quantités des commandes non annulées ou refusées</p>
+            </div>
+            <a class="card__link" href="<?= e(url('/catalogue-admin')) ?>">Catalogue <?= icon('arrow-right') ?></a>
+        </div>
+        <div class="card__body">
+            <?php if ($produitsDemandes === []): ?>
+                <?php partial('empty_state', [
+                    'icon' => 'file',
+                    'title' => 'Aucune commande enregistrée',
+                    'text' => 'Les services et billets commandés apparaîtront ici.',
+                ]); ?>
+            <?php else: ?>
+                <div class="feed">
+                    <?php foreach ($produitsDemandes as $produit): ?>
+                        <div class="feed__item">
+                            <span class="feed__icon"><?= icon($produit['type'] === 'billet' ? 'calendar' : 'file') ?></span>
+                            <div class="feed__body">
+                                <p class="feed__title"><?= e((string) $produit['nom']) ?></p>
+                                <p class="feed__meta"><?= $produit['type'] === 'billet' ? 'Billet' : 'Service' ?></p>
+                            </div>
+                            <span class="badge badge--info"><?= (int) $produit['quantite'] ?> commandé<?= (int) $produit['quantite'] === 1 ? '' : 's' ?></span>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </section>
+</div>
 
 <div class="section-space" aria-hidden="true"></div>
 

@@ -80,6 +80,87 @@ class TableauDeBord
         return $result;
     }
 
+    public function commandesStats(): array
+    {
+        return [
+            'a_payer' => $this->scalar(
+                "SELECT COUNT(*) FROM commandes
+                 WHERE statut_paiement = 'a_payer'
+                   AND statut NOT IN ('annulee', 'refusee')"
+            ),
+            'paye' => $this->scalar(
+                "SELECT COUNT(*) FROM commandes
+                 WHERE statut_paiement = 'paye'
+                   AND statut NOT IN ('annulee', 'refusee')"
+            ),
+            'en_cours' => $this->scalar(
+                "SELECT COUNT(*) FROM commandes WHERE statut = 'en_cours'"
+            ),
+            'terminee' => $this->scalar(
+                "SELECT COUNT(*) FROM commandes WHERE statut = 'terminee'"
+            ),
+        ];
+    }
+
+    public function recettesParMois(int $months = 6): array
+    {
+        $months = min(24, max(1, $months));
+        $start = (new DateTimeImmutable('first day of this month'))
+            ->modify('-' . ($months - 1) . ' months');
+        $end = (new DateTimeImmutable('first day of next month'))->format('Y-m-d');
+        $statement = $this->db->prepare(
+            "SELECT strftime('%Y-%m', c.paye_at) AS mois,
+                    COALESCE(SUM(lc.quantite * lc.prix_unitaire), 0) AS total
+             FROM commandes c
+             INNER JOIN lignes_commande lc ON lc.commande_id = c.id
+             WHERE c.statut_paiement = 'paye'
+               AND c.statut NOT IN ('annulee', 'refusee')
+               AND date(c.paye_at) >= ?
+               AND date(c.paye_at) < ?
+             GROUP BY mois"
+        );
+        $statement->execute([$start->format('Y-m-d'), $end]);
+        $rows = $statement->fetchAll(PDO::FETCH_KEY_PAIR);
+        $moisCourts = [
+            1 => 'janv.', 2 => 'févr.', 3 => 'mars', 4 => 'avr.', 5 => 'mai', 6 => 'juin',
+            7 => 'juil.', 8 => 'août', 9 => 'sept.', 10 => 'oct.', 11 => 'nov.', 12 => 'déc.',
+        ];
+
+        $result = [];
+        $cursor = $start;
+        for ($i = 0; $i < $months; $i++) {
+            $key = $cursor->format('Y-m');
+            $result[] = [
+                'mois' => $key,
+                'label' => $moisCourts[(int) $cursor->format('n')] . ' ' . $cursor->format('y'),
+                'total' => (int) ($rows[$key] ?? 0),
+                'date_debut' => $cursor->format('Y-m-01'),
+                'date_fin' => $cursor->modify('last day of this month')->format('Y-m-d'),
+            ];
+            $cursor = $cursor->modify('first day of next month');
+        }
+
+        return $result;
+    }
+
+    public function produitsPlusDemandes(int $limit = 5): array
+    {
+        $statement = $this->db->prepare(
+            "SELECT p.id, p.nom, p.type, COALESCE(SUM(lc.quantite), 0) AS quantite
+             FROM produits p
+             INNER JOIN lignes_commande lc ON lc.produit_id = p.id
+             INNER JOIN commandes c ON c.id = lc.commande_id
+             WHERE c.statut NOT IN ('annulee', 'refusee')
+             GROUP BY p.id, p.nom, p.type
+             ORDER BY quantite DESC, p.nom COLLATE NOCASE
+             LIMIT ?"
+        );
+        $statement->bindValue(1, min(20, max(1, $limit)), PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function inscriptionsParMois(int $months = 6): array
     {
         $statement = $this->db->prepare(

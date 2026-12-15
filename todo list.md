@@ -134,11 +134,11 @@ La vente reste volontairement simple : paiement en espèces au guichet, puis con
 
 ### Développeur 2 — Administration et tableaux de bord
 
-- [ ] Ajouter les actions d'administration nécessaires au catalogue et à la supervision des commandes.
-- [ ] Ajouter des indicateurs réels : commandes à payer/payées/en cours/terminées, recettes enregistrées par période et services/billets les plus demandés.
-- [ ] Définir clairement si les indicateurs financiers représentent les paiements confirmés, et exclure les commandes annulées ou non payées.
-- [ ] Vérifier que les filtres du tableau de bord et des listes portent sur les mêmes données.
-- [ ] Harmoniser les boutons, badges de statut, confirmations, états vides et retours utilisateur avec le design existant.
+- [x] Ajouter les actions d'administration nécessaires au catalogue et à la supervision des commandes.
+- [x] Ajouter des indicateurs réels : commandes à payer/payées/en cours/terminées, recettes enregistrées par période et services/billets les plus demandés.
+- [x] Définir clairement si les indicateurs financiers représentent les paiements confirmés, et exclure les commandes annulées ou non payées.
+- [x] Vérifier que les filtres du tableau de bord et des listes portent sur les mêmes données.
+- [x] Harmoniser les boutons, badges de statut, confirmations, états vides et retours utilisateur avec le design existant.
 
 ### Ensemble — permissions et parcours
 

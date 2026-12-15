@@ -6,10 +6,10 @@ namespace app\controllers;
 
 use app\models\Commande;
 use app\models\Journal;
-use app\models\Notification;
 use app\models\User;
 use app\utils\Session;
 use flight\Engine;
+use DateTimeImmutable;
 
 class CommandeController
 {
@@ -27,8 +27,6 @@ class CommandeController
 
     private Journal $journal;
 
-    private Notification $notifications;
-
     public function __construct(Engine $app)
     {
         $this->app = $app;
@@ -36,7 +34,6 @@ class CommandeController
         $this->users = new User($db);
         $this->commandes = new Commande($db);
         $this->journal = new Journal($db);
-        $this->notifications = new Notification($db);
     }
 
     public function catalogue(): void
@@ -195,13 +192,18 @@ class CommandeController
             return;
         }
 
+        $requestedMode = (string) ($query->mode ?? '');
+        $mode = in_array($requestedMode, ['corbeille', 'toutes'], true) ? $requestedMode : 'liste';
         $filters = [
             'q' => trim((string) ($query->q ?? '')),
             'statut' => (string) ($query->statut ?? ''),
             'paiement' => (string) ($query->paiement ?? ''),
             'type' => (string) ($query->type ?? ''),
+            'mode' => $mode,
             'tri' => (string) ($query->tri ?? 'date'),
             'ordre' => (string) ($query->ordre ?? 'desc'),
+            'date_debut' => $this->normalizeDate($query->date_debut ?? ''),
+            'date_fin' => $this->normalizeDate($query->date_fin ?? ''),
             'page' => $page,
         ];
         if (!in_array($filters['statut'], self::ORDER_STATUSES, true)) {
@@ -300,13 +302,79 @@ class CommandeController
             return;
         }
 
-        $this->notifications->notify(
-            (int) $result['user_id'],
-            'Le paiement de la commande #' . (int) $id . ' a été confirmé. Votre billet ou justificatif est disponible dans le détail de la commande.',
-            BASE_URL . '/commandes/' . (int) $id
-        );
         Session::flash('success', 'Paiement confirmé. Le responsable est enregistré dans l’historique de la commande.');
         $this->app->redirect(BASE_URL . '/commandes/' . (int) $id);
+    }
+
+    public function updateStatus(string $id): void
+    {
+        $user = $this->requireManager();
+        if ($user === null) {
+            return;
+        }
+        if (!ctype_digit($id) || (int) $id < 1) {
+            $this->notFound();
+            return;
+        }
+        if (!$this->csrfValid()) {
+            Session::flash('error', 'Votre session a expiré. Le statut n’a pas été modifié.');
+            $this->app->redirect(BASE_URL . '/commandes/' . (int) $id);
+            return;
+        }
+
+        $status = (string) ($this->app->request()->data->statut ?? '');
+        if (!in_array($status, self::ORDER_STATUSES, true)) {
+            Session::flash('error', 'Le statut choisi est invalide.');
+            $this->app->redirect(BASE_URL . '/commandes/' . (int) $id);
+            return;
+        }
+
+        $comment = trim((string) ($this->app->request()->data->commentaire ?? ''));
+        $result = $this->commandes->transitionStatut((int) $id, (int) $user['id'], $status, $comment);
+        Session::flash(($result['ok'] ?? false) ? 'success' : 'error', (string) ($result['message'] ?? 'Le statut n’a pas pu être modifié.'));
+        $this->app->redirect(BASE_URL . '/commandes/' . (int) $id);
+    }
+
+    public function softDelete(string $id): void
+    {
+        $user = $this->requireManager();
+        if ($user === null) {
+            return;
+        }
+        if (!ctype_digit($id) || (int) $id < 1) {
+            $this->notFound();
+            return;
+        }
+        if (!$this->csrfValid()) {
+            Session::flash('error', 'Votre session a expiré. La commande n’a pas été déplacée.');
+            $this->app->redirect(BASE_URL . '/commandes/' . (int) $id);
+            return;
+        }
+
+        $result = $this->commandes->softDelete((int) $id, (int) $user['id']);
+        Session::flash(($result['ok'] ?? false) ? 'success' : 'error', (string) ($result['message'] ?? 'La commande n’a pas pu être déplacée.'));
+        $this->app->redirect(BASE_URL . '/commandes');
+    }
+
+    public function restore(string $id): void
+    {
+        $user = $this->requireManager();
+        if ($user === null) {
+            return;
+        }
+        if (!ctype_digit($id) || (int) $id < 1) {
+            $this->notFound();
+            return;
+        }
+        if (!$this->csrfValid()) {
+            Session::flash('error', 'Votre session a expiré. La commande n’a pas été restaurée.');
+            $this->app->redirect(BASE_URL . '/commandes?mode=corbeille');
+            return;
+        }
+
+        $result = $this->commandes->restore((int) $id, (int) $user['id']);
+        Session::flash(($result['ok'] ?? false) ? 'success' : 'error', (string) ($result['message'] ?? 'La commande n’a pas pu être restaurée.'));
+        $this->app->redirect(BASE_URL . '/commandes?mode=corbeille');
     }
 
     private function buildQuote(array $products, array $quantities): array
@@ -483,6 +551,17 @@ class CommandeController
         $token = $this->app->request()->data->_token ?? '';
 
         return is_string($token) && Session::verifyCsrf($token);
+    }
+
+    private function normalizeDate(mixed $value): string
+    {
+        if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return '';
+        }
+
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+
+        return $date !== false && $date->format('Y-m-d') === $value ? $value : '';
     }
 
     private function render(string $view, array $data): void
